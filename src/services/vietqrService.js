@@ -33,19 +33,27 @@ export function generateVietQrUrl({
   accountName = '',
   template = 'compact'
 }) {
-  if (!bankBin || !bankAccount) return ''
+  const cleanBin = String(bankBin || '').replace(/\s/g, '')
+  const cleanAccount = String(bankAccount || '').replace(/\s/g, '')
+  const allowedTemplates = ['compact', 'compact2', 'qr_only', 'print']
 
-  const baseUrl = `https://img.vietqr.io/image/${bankBin}-${bankAccount}-${template}.png`
+  if (!/^\d{6}$/.test(cleanBin) || !/^\d+$/.test(cleanAccount)) return ''
+  if (!allowedTemplates.includes(template)) return ''
+
+  const baseUrl = `https://img.vietqr.io/image/${encodeURIComponent(cleanBin)}-${encodeURIComponent(cleanAccount)}-${template}.png`
   const queryParams = new URLSearchParams()
 
-  if (amount && Number(amount) > 0) {
-    queryParams.append('amount', Math.round(Number(amount)).toString())
+  const numericAmount = Number(amount)
+  if (Number.isFinite(numericAmount) && numericAmount > 0) {
+    queryParams.append('amount', Math.round(numericAmount).toString())
   }
-  if (memo && memo.trim()) {
-    queryParams.append('addInfo', memo.trim())
+  const cleanMemo = String(memo ?? '').trim()
+  if (cleanMemo) {
+    queryParams.append('addInfo', cleanMemo)
   }
-  if (accountName && accountName.trim()) {
-    queryParams.append('accountName', accountName.trim().toUpperCase())
+  const cleanAccountName = String(accountName ?? '').trim()
+  if (cleanAccountName) {
+    queryParams.append('accountName', cleanAccountName.toUpperCase())
   }
 
   const queryString = queryParams.toString()
@@ -66,9 +74,13 @@ export function generateVietQrUrl({
  * }}
  */
 export function splitBill({ totalAmount, numberOfPeople = 1, tipPercent = 0 }) {
-  const baseAmount = Math.max(0, Number(totalAmount) || 0)
-  const people = Math.max(1, Number(numberOfPeople) || 1)
-  const tip = Math.max(0, Number(tipPercent) || 0)
+  const rawAmount = Number(totalAmount)
+  const rawPeople = Number(numberOfPeople)
+  const rawTip = Number(tipPercent)
+
+  const baseAmount = Number.isFinite(rawAmount) ? Math.max(0, rawAmount) : 0
+  const people = Number.isFinite(rawPeople) ? Math.max(1, rawPeople) : 1
+  const tip = Number.isFinite(rawTip) ? Math.min(50, Math.max(0, rawTip)) : 0
 
   const tipAmount = Math.round((baseAmount * tip) / 100)
   const totalAmountWithTip = baseAmount + tipAmount
