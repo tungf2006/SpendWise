@@ -267,9 +267,21 @@ Mỗi phiên làm việc, Agent PHẢI tuân thủ 5 nguyên tắc hành động
 
 ---
 
-## 16. PHÂN CÔNG LÀM TIỂU LUẬN CUỐI KỲ (`Phan_cong_tieu_luan_SpendWise.xlsx`)
+## 16. PHÂN CÔNG & GHÉP TIỂU LUẬN CUỐI KỲ (`Phan_cong_tieu_luan_SpendWise.xlsx`)
 - **File theo dõi chính:** `Phan_cong_tieu_luan_SpendWise.xlsx` (4 sheets: `Tong_quan_Tien_do`, `Phan_cong_chi_tiet`, `Quy_trinh_Tong_hop`, `Quy_chuan_Trinh_bay`).
-- **Nguyên tắc phân công:** Leader (Phan Thanh Tùng) **không viết nội dung**, chỉ tổng hợp, kiểm duyệt 2 mốc (`27/11/2026` và `30/11/2026`) và ghép thành bài tiểu luận hoàn chỉnh. Toàn bộ 19 đầu việc viết tiểu luận (58.0 giờ, ~73 trang dự kiến) được chia đều theo thế mạnh cho 3 thành viên:
-  - `TV1` (Trương Bích Vân): Phần mở đầu, Chương 1, Chương 3 (Use Case), Chương 4 (Auth/Goal/VietQR), Chương 5 (Test Plan, 40–50 Test Cases, kết quả 80 Unit/API tests), TLTK & Phụ lục 26 UC.
-  - `TV2` (Hồ Nguyên Văn): Chương 2 (Frontend & PWA/VietQR), Chương 3 (UI/UX Design), Chương 4 (Cấu trúc FE, Dashboard, Budget, Report, ảnh Desktop/Mobile), Chương 5 (Kiểm thử UI/PWA).
-  - `TV3` (Lê Hoài Quốc): Chương 2 (Backend Express, Supabase RLS, Gemini AI), Chương 3 (Kiến trúc 3 tầng, Deployment, ERD 8 bảng, Class Diagram), Chương 4 (CSDL, API Gateway, Core Data & 3 tính năng thông minh), Kết luận & Hướng phát triển.
+- **Kênh nộp bài Google Drive chung:** `https://drive.google.com/drive/folders/1-cPpJA-QJyoNxHz_cGscCgT7GtS9ip_J?usp=sharing` (chia 4 thư mục con: `01_TV1_Van/`, `02_TV2_Van/`, `03_TV3_Quoc/`, `04_Ban_Tong_Hop_Leader/`).
+- **Mẫu Trang bìa chính thức (đã ghi nhớ để ghép cuối):**
+  - Khung 4 hoa văn góc xanh dương + Logo `UTH - UNIVERSITY OF TRANSPORT HOCHIMINH CITY`.
+  - Bố cục chữ: `TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI TP. HỒ CHÍ MINH` / `---    ---` / `BÀI BÁO CÁO` (`Đồ án thực tế Công nghệ phần mềm`) / `Tên đề tài:` (`SpendWise – Hệ thống quản lý chi tiêu cá nhân thông minh`) / `Giảng viên hướng dẫn:` (`TS. Lê Văn Quốc Anh`) / `Nhóm thực hiện:` (4 thành viên + MSSV) / `Mã học phần:` *(chờ Leader bổ sung khi ghép)* / `TP. Hồ Chí Minh, tháng 12 năm 2026`.
+- **File báo cáo tiểu luận đã gộp hoàn chỉnh:** `Bao_Cao_Tieu_Luan_SpendWise_Hoan_Chinh.docx` (gộp đủ 14 file của TV1, TV2, TV3 + phần viết của Leader `4.3.3` & `4.6`, chuẩn `tieu-luan-vn` 3 Section, trích dẫn IEEE `[1]`–`[12]` khớp 1–1, Mục lục/Danh mục hình bảng tự động).
+- **Nguyên tắc phân công:** Leader (Phan Thanh Tùng) tổng hợp, kiểm duyệt và ghép các phần của 3 thành viên (TV1 Vân, TV2 Văn, TV3 Quốc) thành 1 bài tiểu luận hoàn chỉnh.
+
+---
+
+## 17. THỂ THỨC BẢO VỆ ĐỒ ÁN (CẬP NHẬT TỪ GIẢNG VIÊN)
+- **Quy định mới:** Không cần soạn slide thuyết trình. Mỗi nhóm có **tối đa 5 phút chạy Demo sản phẩm trực tiếp + 10 phút Hỏi đáp (Q&A)**.
+- **Phân vai Demo:** Leader (Phan Thanh Tùng) đạo diễn và thao tác Demo xuyên suốt 5 phút; phần Q&A 10 phút cả nhóm phối hợp xử lý.
+- **Tài liệu & Script chiến đấu đã chuẩn hóa:**
+  - Kịch bản 300 giây từng cú click + Checklist 15 phút trước giờ G + Phương án chống cháy: `docs/DEMO_5_PHUT_VA_CHECKLIST.md`.
+  - Script nạp/reset dữ liệu mẫu động theo tháng hiện tại (GMT+7, idempotent, tra theo `target_email`, có đủ 3 mức ngân sách + tháng trước so sánh + mục tiêu 95% nổ Confetti): `supabase/seed_demo_data.sql`.
+  - Trang đăng nhập (`src/pages/LoginPage.jsx`) đã gỡ bỏ danh sách 4 tài khoản thành viên nội bộ, chỉ giữ lại duy nhất nút **Đăng nhập 1-Click tài khoản Demo** (`demo@spendwise.vn`) hiển thị xuyên suốt cả DEV và Production.

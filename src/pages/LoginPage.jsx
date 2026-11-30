@@ -1,17 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { signIn } from '@/services/authService'
-import { Mail, Lock, ArrowRight, Loader2, AlertCircle, Sparkles, Zap } from 'lucide-react'
-
-/**
- * Danh sách tài khoản mẫu theo 4 thành viên chính thức của nhóm SpendWise
- */
-const DEMO_ACCOUNTS = [
-  { label: '👑 Leader (Tùng)', email: 'tung123@gmail.com', pass: '123456', name: 'Phan Thanh Tùng' },
-  { label: '👩‍💻 TV1 (Bích Vân)', email: 'van@spendwise.vn', pass: '123456', name: 'Trương Bích Vân' },
-  { label: '👨‍💻 TV2 (Nguyên Văn)', email: 'nguyenvan@spendwise.vn', pass: '123456', name: 'Hồ Nguyên Văn' },
-  { label: '👨‍💻 TV3 (Hoài Quốc)', email: 'quoc@spendwise.vn', pass: '123456', name: 'Lê Hoài Quốc' },
-]
+import { Mail, Lock, ArrowRight, Loader2, AlertCircle, Sparkles } from 'lucide-react'
 
 /**
  * Trang Đăng nhập (LoginPage)
@@ -62,8 +52,7 @@ export const LoginPage = () => {
   }
 
   /**
-   * Đăng nhập 1-Click với tài khoản Demo hoặc thành viên nhóm
-   * Tự động tạo tài khoản nếu tài khoản demo chưa có trong Supabase
+   * Đăng nhập 1-Click với tài khoản Demo chuẩn của SpendWise
    */
   const handleDemoLogin = async (
     demoEmail = 'demo@spendwise.vn',
@@ -192,58 +181,33 @@ export const LoginPage = () => {
                 </button>
               </div>
             </form>
-            {import.meta.env.DEV && (
-              <>
-            {/* Phân cách Hoặc Đăng nhập nhanh */}
+            {/* Phân cách Hoặc Trải nghiệm nhanh */}
             <div className="relative my-5">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-slate-200/80 dark:border-slate-700" />
               </div>
               <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
                 <span className="bg-white dark:bg-[#111827] px-3 text-slate-400 font-semibold">
-                  Hoặc đăng nhập nhanh
+                  Hoặc trải nghiệm nhanh
                 </span>
               </div>
             </div>
 
-            {/* Nút 1-Click Demo & Chọn theo thành viên */}
-            <div className="space-y-3">
+            {/* Nút 1-Click Demo */}
+            <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => handleDemoLogin('demo@spendwise.vn', '123456', 'Người dùng Demo (SpendWise)')}
+                onClick={() => handleDemoLogin()}
                 disabled={loading}
                 className="w-full group py-2.5 px-4 rounded-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
               >
                 <Sparkles className="w-4 h-4 text-emerald-200 animate-pulse" />
                 <span>⚡ Đăng nhập 1-Click tài khoản Demo</span>
               </button>
-
-              <div className="p-3 bg-slate-50/90 dark:bg-slate-800/70 rounded-2xl border border-slate-100 dark:border-slate-700">
-                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 mb-2 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5 text-amber-500" />
-                    Tài khoản theo từng thành viên:
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-normal">Pass: 123456</span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {DEMO_ACCOUNTS.map((acc) => (
-                    <button
-                      key={acc.email}
-                      type="button"
-                      onClick={() => handleDemoLogin(acc.email, acc.pass, acc.name)}
-                      disabled={loading}
-                      title={`Đăng nhập nhanh với email: ${acc.email}`}
-                      className="px-2.5 py-1.5 text-[11px] font-medium rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:border-slate-300 hover:text-slate-900 dark:hover:text-white transition-all text-left truncate cursor-pointer shadow-sm active:scale-[0.97]"
-                    >
-                      {acc.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="text-center text-[11px] text-slate-400">
+                Dùng sẵn tài khoản trải nghiệm <span className="font-medium text-slate-500 dark:text-slate-300">demo@spendwise.vn</span>
+              </p>
             </div>
-              </>
-            )}
             <div className="mt-6 text-center text-xs text-slate-500">
               Chưa có tài khoản SpendWise?{' '}
               <Link to="/register" className="font-semibold text-brand-600 dark:text-brand-500 hover:text-brand-700 dark:hover:text-brand-400 hover:underline">
