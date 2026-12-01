@@ -3,7 +3,7 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
 import { Doughnut } from 'react-chartjs-2'
 import { Link, useLocation } from 'react-router-dom'
 import { Toast } from '@/components/common/Toast'
-import { formatCurrency } from '@/utils/formatCurrency'
+import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/formatCurrency'
 import { getLocalDateString } from '@/utils/date'
 import { parseQuickEntry, resolveQuickWallet, normalizeQuickText } from '@/services/quickEntryParser'
 import { calculateSafeToSpend } from '@/services/safeToSpendService'
@@ -433,8 +433,59 @@ export const DashboardPage = () => {
 
   const totalBalance = activeWallets.reduce((sum, w) => sum + Number(w.balance || 0), 0)
 
+  const totalBudget = Number(stsData.totalBudget || 0)
+  const totalSpent = Number(stsData.totalSpent || 0)
+  const usedBudgetRatio = totalBudget > 0 ? Math.min(100, Math.max(0, Math.round((totalSpent / totalBudget) * 100))) : 0
+  const remainingBudgetRatio = totalBudget > 0 ? Math.max(0, 100 - usedBudgetRatio) : 0
+
+  const stsHealth = totalBudget <= 0
+    ? { label: 'Chưa thiết lập ngân sách', tone: 'neutral', stroke: '#34D399' }
+    : usedBudgetRatio >= 100
+      ? { label: 'Đã vượt ngân sách tháng', tone: 'danger', stroke: '#FB7185' }
+      : usedBudgetRatio >= 80
+        ? { label: 'Sắp chạm ngưỡng ngân sách', tone: 'warning', stroke: '#F59E0B' }
+        : { label: 'Nhịp chi tiêu an toàn', tone: 'safe', stroke: '#34D399' }
+
+  // Semi-arc gauge geometry (radius 58, semi-circle length = PI * 58 ≈ 182.21)
+  const gaugeArcLength = 182.21
+  const gaugeFillRatio = totalBudget > 0 ? remainingBudgetRatio / 100 : 0.72
+  const gaugeDashOffset = gaugeArcLength * (1 - gaugeFillRatio)
+
+  const savingsRate = monthlySummary.totalIncome > 0
+    ? Math.round((monthlySummary.netSavings / monthlySummary.totalIncome) * 100)
+    : null
+
+  const quickExamples = [
+    'cafe 35k hôm qua momo',
+    'bún bò 45k hôm nay tiền mặt',
+    'lương 15tr hôm nay vcb'
+  ]
+
+  const topCategories = useMemo(() => {
+    const raw = Array.isArray(categoryExpense.rawData) ? categoryExpense.rawData : []
+    const total = raw.reduce((acc, item) => acc + Number(item.total || item.amount || 0), 0)
+    return raw.slice(0, 4).map((item, idx) => {
+      const value = Number(item.total || item.amount || 0)
+      const pct = total > 0 ? Math.round((value / total) * 100) : 0
+      const bgColors = doughnutData?.datasets?.[0]?.backgroundColor || []
+      return {
+        name: item.name || item.categoryName || categoryExpense.labels?.[idx] || 'Khác',
+        value,
+        pct,
+        color: bgColors[idx] || '#0B6E57',
+      }
+    })
+  }, [categoryExpense, doughnutData])
+
+  const walletTypeLabel = (type) => {
+    if (type === 'cash') return 'Tiền mặt'
+    if (type === 'bank') return 'Ngân hàng'
+    if (type === 'ewallet') return 'Ví điện tử'
+    return type || 'Ví'
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-reveal-in">
       <Toast
         show={toast.show}
         message={toast.message}
@@ -454,7 +505,7 @@ export const DashboardPage = () => {
           <button
             type="button"
             onClick={handleRetryDashboard}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-700/70 text-rose-700 dark:text-rose-200 font-semibold hover:bg-rose-100 dark:hover:bg-rose-950/80 transition-colors shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#10171E] border border-rose-200 dark:border-rose-700/70 text-rose-700 dark:text-rose-200 font-semibold hover:bg-rose-100 dark:hover:bg-rose-950/80 transition-colors shrink-0 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Thử lại</span>
@@ -462,371 +513,550 @@ export const DashboardPage = () => {
         </div>
       )}
 
-      {/* 1. Safe-to-spend Hero Card (Double-Bezel Design) */}
-      <section className="relative group">
-        <div className="rounded-[2.25rem] bg-gradient-to-b from-slate-900 to-slate-950 p-2 shadow-2xl ring-1 ring-slate-900/10 dark:ring-white/10">
-          <div className="rounded-[calc(2.25rem-0.5rem)] bg-gradient-to-tr from-slate-900 via-slate-900 to-slate-800/90 p-6 sm:p-8 text-white relative overflow-hidden border border-white/10 shadow-inner">
-            
-            {/* Background glowing orb */}
-            <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-brand-500/15 blur-3xl pointer-events-none"></div>
+      {/* BENTO ROW 1: Safe-to-Spend Emerald Vault Hero (7 cols) + Quick Entry Command Deck (5 cols) */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* 1A. Signature Hero Vault Card */}
+        <div className="xl:col-span-7 vault-surface rounded-[2.25rem] p-6 sm:p-7 text-white relative overflow-hidden shadow-vault flex flex-col justify-between">
+          <div className="absolute inset-0 vault-grid-pattern pointer-events-none" aria-hidden="true" />
 
-            <div className="relative z-10">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-                <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs text-brand-200 font-medium mb-2">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Safe-to-spend Hôm nay</span>
+          <div className="relative z-10 flex items-start justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.08] border border-white/12 text-xs text-emerald-100 font-medium whitespace-nowrap">
+                <Sparkles className="w-3.5 h-3.5 text-brass-400" />
+                <span>Safe-to-spend Hôm nay</span>
+              </div>
+              <p className="mt-2.5 text-xs sm:text-sm text-emerald-100/70">
+                Hạn mức chi tiêu an toàn trong ngày dựa trên ngân sách &amp; khoản định kỳ
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFormulaModal(true)}
+              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-emerald-100 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Cách tính?</span>
+            </button>
+          </div>
+
+          {/* Center: Big Tabular Amount + SVG Semi-Arc Gauge */}
+          <div className="relative z-10 my-6 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div>
+              <div className="flex items-baseline gap-2.5 flex-wrap">
+                <span className="font-display font-extrabold text-4xl sm:text-[46px] leading-none tracking-tight text-white num-tabular">
+                  {loading ? '...' : formatCurrency(stsData.safeToSpendToday)}
+                </span>
+                <span className="text-sm text-emerald-200/70 font-medium">/ ngày</span>
+              </div>
+
+              <div className="mt-3 flex items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                    stsHealth.tone === 'danger'
+                      ? 'bg-rose-500/20 text-rose-200 border-rose-400/30'
+                      : stsHealth.tone === 'warning'
+                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+                        : 'bg-brand-500/20 text-brand-200 border-brand-400/30'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      stsHealth.tone === 'danger'
+                        ? 'bg-rose-400'
+                        : stsHealth.tone === 'warning'
+                          ? 'bg-amber-400'
+                          : 'bg-brand-400'
+                    }`}
+                  />
+                  {stsHealth.label}
+                </span>
+                {totalBudget > 0 && (
+                  <span className="text-xs text-emerald-100/65 num-tabular">
+                    Đã dùng {usedBudgetRatio}% ngân sách tháng
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* SVG Semi-Arc Health Gauge */}
+            <div className="shrink-0 flex flex-col items-center sm:items-end">
+              <div className="relative w-[150px] h-[84px]">
+                <svg viewBox="0 0 140 80" className="w-full h-full overflow-visible" aria-hidden="true">
+                  <path
+                    d="M 12 72 A 58 58 0 0 1 128 72"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.12)"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 12 72 A 58 58 0 0 1 128 72"
+                    fill="none"
+                    stroke={stsHealth.stroke}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={gaugeArcLength}
+                    strokeDashoffset={gaugeDashOffset}
+                    className="transition-all duration-500 ease-apple"
+                  />
+                </svg>
+                <div className="absolute inset-x-0 bottom-1 text-center">
+                  <div className="font-display font-bold text-lg text-white num-tabular leading-none">
+                    {totalBudget > 0 ? `${remainingBudgetRatio}%` : '--'}
                   </div>
-                  <h2 className="text-xs text-slate-300 uppercase tracking-widest font-semibold">
-                    Số tiền an toàn có thể tiêu
-                  </h2>
+                  <div className="text-[10px] text-emerald-200/70 mt-0.5">
+                    Còn lại tháng
+                  </div>
                 </div>
+              </div>
+            </div>
+          </div>
 
+          {/* Bottom 3 Metrics Strip */}
+          <div className="relative z-10 grid grid-cols-3 gap-3 pt-5 border-t border-white/10">
+            <div>
+              <span className="text-[11px] text-emerald-200/65 block">Ngân sách còn lại</span>
+              <span className="font-display font-bold text-sm sm:text-base text-white num-tabular mt-0.5 block">
+                {loading ? '...' : formatCurrency(stsData.remainingBudget)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] text-emerald-200/65 block">Định kỳ sắp tới</span>
+              <span className="font-display font-bold text-sm sm:text-base text-rose-300 num-tabular mt-0.5 block">
+                -{loading ? '...' : formatCurrency(stsData.upcomingRecurring)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] text-emerald-200/65 block">Số ngày còn lại</span>
+              <span className="font-display font-bold text-sm sm:text-base text-brass-400 num-tabular mt-0.5 block">
+                {stsData.daysLeft} ngày
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 1B. Quick Entry Command Deck (UC18 / UC19) */}
+        <div
+          id="quick-entry"
+          ref={quickEntrySectionRef}
+          className="xl:col-span-5 editorial-card p-5 sm:p-6 flex flex-col justify-between"
+        >
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-brand-600 dark:bg-brand-400" />
+                <h2 className="font-display font-bold text-base text-[#0F1A17] dark:text-[#F1F5F3]">
+                  Nhập nhanh câu tự nhiên
+                </h2>
+              </div>
+              <span className="text-[11px] text-[#7B8A84]">Enter để lưu</span>
+            </div>
+
+            <div className="space-y-2.5">
+              <input
+                id="quick-entry-input"
+                ref={quickEntryInputRef}
+                type="text"
+                value={quickInput}
+                onChange={handleQuickInputChange}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleQuickSave()
+                  }
+                }}
+                placeholder="Gõ: bún bò 45k hôm nay tiền mặt..."
+                className="w-full h-12 bg-[#F4F5F0] dark:bg-[#16202A] border border-[#0F1A17]/[0.1] dark:border-white/[0.1] focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 rounded-xl px-4 text-sm text-[#0F1A17] dark:text-[#F1F5F3] placeholder:text-[#7B8A84] transition-all outline-none font-medium"
+              />
+
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowFormulaModal(true)}
-                  className="self-start sm:self-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-xs transition-colors cursor-pointer"
+                  onClick={openQuickPreviewModal}
+                  disabled={isSavingQuick}
+                  className="flex-1 h-10 px-3.5 rounded-xl bg-[#ECEEE8] hover:bg-[#E1E5DC] dark:bg-[#16202A] dark:hover:bg-[#1E2B38] text-[#23332E] dark:text-[#D5DFDB] border border-[#0F1A17]/[0.08] dark:border-white/[0.08] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
-                  <HelpCircle className="w-3.5 h-3.5" />
-                  <span>Cách tính?</span>
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Xem trước &amp; Sửa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickSave}
+                  disabled={isSavingQuick || !quickInput.trim()}
+                  className="flex-1 h-10 px-4 rounded-xl bg-[#07221B] hover:bg-[#0B3328] dark:bg-brand-600 dark:hover:bg-brand-500 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-soft-sm transition-colors active:scale-[0.99] cursor-pointer whitespace-nowrap"
+                >
+                  {isSavingQuick ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
+                  <span>Lưu</span>
                 </button>
               </div>
+            </div>
 
-              {/* Big STS Amount */}
-              <div className="flex items-baseline gap-2 my-2">
-                <span className="font-display font-black text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-slate-200 tracking-tight">
-                  {formatCurrency(stsData.safeToSpendToday)}
+            {quickSaveSuccess && (
+              <div className="mt-3 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2 border border-emerald-200 dark:border-emerald-800/60">
+                <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>Đã lưu giao dịch thành công!</span>
+              </div>
+            )}
+
+            {/* Live Parsed Badges */}
+            {quickInput.trim() && !parsedData && (
+              <div className="mt-4 pt-3.5 border-t border-[#0F1A17]/[0.07] dark:border-white/[0.07]">
+                <span className="inline-block px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/70">
+                  Ngày không hợp lệ hoặc chưa nhận diện được — nhấn &quot;Xem trước &amp; Sửa&quot; để kiểm tra.
                 </span>
-                <span className="text-xs text-slate-400 font-medium">/ ngày</span>
               </div>
+            )}
 
-              {/* STS breakdown pills */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 pt-6 border-t border-white/10 text-xs">
-                <div>
-                  <span className="text-slate-400 block text-[11px]">Ngân sách còn lại</span>
-                  <span className="font-semibold text-white font-display text-sm">
-                    {formatCurrency(stsData.remainingBudget)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[11px]">Định kỳ sắp tới</span>
-                  <span className="font-semibold text-rose-300 font-display text-sm">
-                    -{formatCurrency(stsData.upcomingRecurring)}
-                  </span>
-                </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <span className="text-slate-400 block text-[11px]">Số ngày còn lại</span>
-                  <span className="font-semibold text-amber-300 font-display text-sm">
-                    {stsData.daysLeft} ngày
-                  </span>
-                </div>
+            {parsedData && (
+              <div className="mt-4 pt-3.5 border-t border-[#0F1A17]/[0.07] dark:border-white/[0.07] flex flex-wrap items-center gap-1.5 text-xs">
+                <span className={`px-2.5 py-1 rounded-lg font-display font-semibold num-tabular border ${
+                  quickResolution.isAmountValid
+                    ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-800 dark:text-brand-200 border-brand-200 dark:border-brand-700/60'
+                    : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/70'
+                }`}>
+                  {quickResolution.isAmountValid ? formatCurrency(parsedData.amount) : 'Thiếu số tiền'}
+                </span>
+
+                <span className="px-2.5 py-1 rounded-lg bg-[#F4F5F0] dark:bg-[#16202A] text-[#3F4E49] dark:text-[#C7D3CE] border border-[#0F1A17]/[0.08] dark:border-white/[0.08] font-medium">
+                  {parsedData.type === 'transfer' ? 'Chuyển tiền' : parsedData.type === 'income' ? 'Thu nhập' : 'Chi tiêu'}
+                </span>
+
+                <span className="px-2.5 py-1 rounded-lg bg-[#F4F5F0] dark:bg-[#16202A] text-[#3F4E49] dark:text-[#C7D3CE] border border-[#0F1A17]/[0.08] dark:border-white/[0.08] font-medium num-tabular">
+                  {parsedData.date}
+                </span>
+
+                <span className={`px-2.5 py-1 rounded-lg font-medium border ${
+                  parsedData.type === 'transfer'
+                    ? 'bg-[#F4F5F0] dark:bg-[#16202A] text-[#52605B] dark:text-[#90A39C] border-[#0F1A17]/[0.08] dark:border-white/[0.08]'
+                    : quickResolution.isCategoryValid
+                      ? 'bg-brand-50/70 dark:bg-brand-950/40 text-brand-800 dark:text-brand-300 border-brand-200/80 dark:border-brand-800/60'
+                      : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/70'
+                }`}>
+                  {parsedData.type === 'transfer'
+                    ? 'Không cần danh mục'
+                    : (quickResolution.matchedCategory?.name || 'Thiếu danh mục')}
+                </span>
+
+                <span className={`px-2.5 py-1 rounded-lg font-medium border ${
+                  quickResolution.isWalletValid && quickResolution.isToWalletValid
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                    : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/70'
+                }`}>
+                  {parsedData.type === 'transfer'
+                    ? `${quickResolution.matchedWallet?.name || '?'} → ${quickResolution.matchedToWallet?.name || '?'}`
+                    : (quickResolution.matchedWallet?.name || 'Thiếu ví')}
+                </span>
               </div>
+            )}
+          </div>
 
+          {/* Clickable Quick Example Samples */}
+          <div className="mt-4 pt-3 border-t border-[#0F1A17]/[0.06] dark:border-white/[0.06]">
+            <div className="text-[11px] text-[#7B8A84] mb-1.5">Thử nhanh:</div>
+            <div className="flex flex-wrap gap-1.5">
+              {quickExamples.map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => setQuickInput(sample)}
+                  className="px-2.5 py-1 rounded-lg bg-[#F4F5F0] dark:bg-[#16202A] hover:bg-[#E6EAE2] dark:hover:bg-[#1E2B38] text-[11px] text-[#3F4E49] dark:text-[#B6C5BF] transition-colors cursor-pointer"
+                >
+                  {sample}
+                </button>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Monthly financial overview (UC16) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="rounded-3xl bg-white p-5 border border-slate-100 shadow-soft-sm">
-          <span className="text-xs text-slate-500 font-medium">Tổng thu tháng này</span>
-          <div className="mt-2 font-display font-extrabold text-xl text-emerald-600 dark:text-emerald-400">
-            {loading ? '...' : formatCurrency(monthlySummary.totalIncome)}
-          </div>
-        </div>
-        <div className="rounded-3xl bg-white p-5 border border-slate-100 shadow-soft-sm">
-          <span className="text-xs text-slate-500 font-medium">Tổng chi tháng này</span>
-          <div className="mt-2 font-display font-extrabold text-xl text-rose-600 dark:text-rose-400">
-            {loading ? '...' : formatCurrency(monthlySummary.totalExpense)}
-          </div>
-        </div>
-        <div className="rounded-3xl bg-white p-5 border border-slate-100 shadow-soft-sm">
-          <span className="text-xs text-slate-500 font-medium">Chênh lệch thu - chi</span>
-          <div className={`mt-2 font-display font-extrabold text-xl ${monthlySummary.netSavings >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-            {loading ? '...' : formatCurrency(monthlySummary.netSavings)}
-          </div>
-        </div>
-        <div className="rounded-3xl bg-white p-5 border border-slate-100 shadow-soft-sm">
-          <h3 className="text-xs font-bold text-slate-800 mb-3">Chi tiêu theo danh mục</h3>
-          {loading ? (
-            <div className="h-28 flex items-center justify-center text-xs text-slate-400">Đang tải biểu đồ...</div>
-          ) : categoryExpense.labels.length === 0 ? (
-            <div className="h-28 flex items-center justify-center text-xs text-slate-400 text-center">Chưa có dữ liệu chi tiêu tháng này</div>
-          ) : (
-            <div className="h-32">
-              <Doughnut
-                data={doughnutData}
-                options={doughnutOptions}
-              />
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 3. Quick Entry Bar (Chức năng 8 & 9) */}
-      <section id="quick-entry" ref={quickEntrySectionRef} className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10 backdrop-blur-xl">
-        <div className="rounded-[calc(2rem-0.5rem)] bg-white p-5 sm:p-6 border border-slate-100">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
-              <h3 className="font-display font-bold text-slate-900 text-sm">
-                Nhập nhanh bằng câu tự nhiên (Quick Entry)
-              </h3>
-            </div>
-            <span className="text-[11px] text-slate-400 hidden sm:inline">Nhấn Enter để lưu • VD: &quot;cafe 35k hôm qua momo&quot;</span>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <input
-              id="quick-entry-input"
-              ref={quickEntryInputRef}
-              type="text"
-              value={quickInput}
-              onChange={handleQuickInputChange}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  void handleQuickSave()
-                }
-              }}
-              placeholder="Gõ nhanh: bún bò 45k hôm nay tiền mặt..."
-              className="flex-1 min-w-0 bg-slate-50 border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 rounded-full py-3.5 px-5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 transition-all outline-none font-medium"
-            />
-            <div className="flex items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={openQuickPreviewModal}
-                disabled={isSavingQuick}
-                className="px-4 py-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-medium text-xs flex items-center gap-1.5 transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Xem trước &amp; Sửa</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleQuickSave}
-                disabled={isSavingQuick || !quickInput.trim()}
-                className="px-5 py-3 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-500 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-sm transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap"
-              >
-                {isSavingQuick ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Send className="w-3.5 h-3.5" />
-                )}
-                <span>Lưu</span>
-              </button>
-            </div>
-          </div>
-
-          {quickSaveSuccess && (
-            <div className="mt-3 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2 border border-emerald-200 dark:border-emerald-800/60">
-              <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Giao dịch đã được lưu thành công vào cơ sở dữ liệu!</span>
-            </div>
-          )}
-
-          {/* Quick Entry Preview Pills */}
-          {quickInput.trim() && !parsedData && (
-            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Xem trước:</span>
-              <span className="px-3 py-1 rounded-full font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700/70">
-                Ngày không hợp lệ hoặc chưa nhận diện được — nhấn Enter hoặc &quot;Xem trước &amp; Sửa&quot; để chỉnh
-              </span>
-            </div>
-          )}
-
-          {parsedData && (
-            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Xem trước:</span>
-              
-              {/* Số tiền */}
-              <span className={`px-3 py-1 rounded-full font-display font-semibold border ${
-                quickResolution.isAmountValid
-                  ? 'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-200 border-brand-200 dark:border-brand-700/60'
-                  : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700/70 animate-pulse'
-              }`}>
-                Số tiền: {quickResolution.isAmountValid ? formatCurrency(parsedData.amount) : 'Chưa nhận diện'}
-              </span>
-
-              {/* Loại giao dịch */}
-              <span className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-medium">
-                Loại: {parsedData.type === 'transfer' ? 'Chuyển tiền' : parsedData.type === 'income' ? 'Thu nhập' : 'Chi tiêu'}
-              </span>
-
-              {/* Ngày */}
-              <span className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-medium">
-                Ngày: {parsedData.date}
-              </span>
-
-              {/* Danh mục */}
-              <span className={`px-3 py-1 rounded-full font-medium border ${
-                parsedData.type === 'transfer'
-                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                  : quickResolution.isCategoryValid
-                    ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-700/60'
-                    : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700/70'
-              }`}>
-                Danh mục: {parsedData.type === 'transfer'
-                  ? 'Không áp dụng'
-                  : (quickResolution.matchedCategory?.name || 'Chưa nhận diện')}
-              </span>
-
-              {/* Ví */}
-              <span className={`px-3 py-1 rounded-full font-medium border ${
-                quickResolution.isWalletValid && quickResolution.isToWalletValid
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
-                  : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700/70'
-              }`}>
-                Ví: {parsedData.type === 'transfer'
-                  ? `${quickResolution.matchedWallet?.name || 'Chưa nhận diện'} → ${quickResolution.matchedToWallet?.name || 'Chưa nhận diện'}`
-                  : (quickResolution.matchedWallet?.name || 'Chưa nhận diện')}
-              </span>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 3. Wallets Overview Cards */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
+      {/* BENTO ROW 2: Monthly KPI Strip (3 Crisp Editorial Metrics) */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="editorial-card p-5 flex items-center justify-between gap-4">
           <div>
-            <h3 className="font-display font-bold text-slate-900 text-base">Ví của bạn</h3>
-            <span className="text-xs text-slate-500">Tổng tài sản: <strong className="font-display text-slate-900">{formatCurrency(totalBalance)}</strong></span>
+            <span className="text-xs font-medium text-[#52605B] dark:text-[#90A39C]">Tổng thu tháng này</span>
+            <div className="mt-1.5 font-display font-bold text-2xl text-brand-700 dark:text-brand-400 num-tabular">
+              {loading ? '...' : `+${formatCurrency(monthlySummary.totalIncome)}`}
+            </div>
           </div>
-          <Link
-            to="/wallets"
-            className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-200 dark:hover:text-white flex items-center gap-1"
-          >
-            <span>Quản lý ví</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="w-11 h-11 rounded-2xl bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">
+            <ArrowDownLeft className="w-5 h-5" />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {loading ? (
-            [1, 2, 3].map((i) => (
-              <div key={i} className="rounded-[1.75rem] bg-white p-4 border border-slate-200/60 animate-pulse flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800" />
-                  <div className="space-y-2">
-                    <div className="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
-                    <div className="h-2.5 w-12 bg-slate-100 dark:bg-slate-800/60 rounded" />
-                  </div>
-                </div>
-                <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
-              </div>
-            ))
-          ) : activeWallets.length === 0 ? (
-            <div className="sm:col-span-3 p-6 text-center bg-white rounded-3xl border border-slate-200/60 text-xs text-slate-500">
-              Chưa có ví nào. Hãy chuyển sang trang Ví để tạo ví đầu tiên!
+        <div className="editorial-card p-5 flex items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-medium text-[#52605B] dark:text-[#90A39C]">Tổng chi tháng này</span>
+            <div className="mt-1.5 font-display font-bold text-2xl text-rose-700 dark:text-rose-400 num-tabular">
+              {loading ? '...' : `-${formatCurrency(monthlySummary.totalExpense)}`}
             </div>
-          ) : (
-            activeWallets.map((w) => (
-              <div
-                key={w.id}
-                className="rounded-[1.75rem] bg-white p-4 shadow-soft-sm border border-slate-200/60 flex items-center justify-between hover:shadow-soft-md transition-shadow"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-white shadow-sm"
-                    style={{ backgroundColor: w.color || '#3B82F6' }}
-                  >
-                    <Wallet className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-display font-bold text-xs text-slate-900">{w.name}</h4>
-                    <span className="text-[10px] text-slate-400 capitalize">{w.type}</span>
-                  </div>
-                </div>
-                <span className="font-display font-bold text-sm text-slate-900">
-                  {formatCurrency(w.balance)}
+          </div>
+          <div className="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
+            <ArrowUpRight className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="editorial-card p-5 flex items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-[#52605B] dark:text-[#90A39C]">Chênh lệch thu - chi</span>
+              {savingsRate !== null && (
+                <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold num-tabular ${
+                  savingsRate >= 0
+                    ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300'
+                    : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
+                }`}>
+                  {savingsRate >= 0 ? `Giữ ${savingsRate}%` : `${savingsRate}%`}
                 </span>
-              </div>
-            ))
-          )}
+              )}
+            </div>
+            <div className={`mt-1.5 font-display font-bold text-2xl num-tabular ${
+              monthlySummary.netSavings >= 0
+                ? 'text-[#0F1A17] dark:text-[#F1F5F3]'
+                : 'text-rose-700 dark:text-rose-400'
+            }`}>
+              {loading ? '...' : formatCurrency(monthlySummary.netSavings)}
+            </div>
+          </div>
+          <div className="w-11 h-11 rounded-2xl bg-[#ECEEE8] dark:bg-[#16202A] text-[#0F1A17] dark:text-[#F1F5F3] flex items-center justify-center shrink-0">
+            <Wallet className="w-5 h-5" />
+          </div>
         </div>
       </section>
 
-      {/* 4. Recent Transactions Section */}
-      <section className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10">
-        <div className="rounded-[calc(2rem-0.5rem)] bg-white p-5 sm:p-6 border border-slate-100">
-          <div className="flex items-center justify-between mb-4">
+      {/* BENTO ROW 3: Wallet Card Deck (7 cols) + Category Expense Breakdown (5 cols) */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* 3A. Wallet Card Deck */}
+        <div className="xl:col-span-7 editorial-card p-5 sm:p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-3 mb-4">
             <div>
-              <h3 className="font-display font-bold text-slate-900 text-base">Giao dịch gần nhất</h3>
-              <p className="text-xs text-slate-400">5 khoản thu chi mới được cập nhật gần đây</p>
+              <h3 className="font-display font-bold text-base text-[#0F1A17] dark:text-[#F1F5F3]">
+                Danh sách ví
+              </h3>
+              <p className="text-xs text-[#52605B] dark:text-[#90A39C] mt-0.5">
+                Tổng tài sản hiện có:{' '}
+                <strong className="font-display text-[#0F1A17] dark:text-[#F1F5F3] num-tabular">
+                  {formatCurrency(totalBalance)}
+                </strong>
+              </p>
             </div>
             <Link
-              to="/transactions"
-              className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-200 dark:hover:text-white flex items-center gap-1"
+              to="/wallets"
+              className="text-xs font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-400 dark:hover:text-brand-300 inline-flex items-center gap-1"
             >
-              <span>Xem tất cả</span>
+              <span>Quản lý ví</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {loading ? (
-              <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-400">
-                <Loader2 className="w-4 h-4 animate-spin text-brand-600" />
-                <span>Đang tải giao dịch gần nhất...</span>
-              </div>
-            ) : recentTransactions.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">
-                Chưa có giao dịch nào được ghi lại.
+              [1, 2, 3, 4].map((i) => (
+                <div key={i} className="rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] p-4 animate-pulse h-[108px]" />
+              ))
+            ) : activeWallets.length === 0 ? (
+              <div className="sm:col-span-2 py-10 text-center rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] text-xs text-[#52605B] dark:text-[#90A39C]">
+                Chưa có ví nào. Hãy chuyển sang trang Ví tiền để tạo ví đầu tiên.
               </div>
             ) : (
-              recentTransactions.map((txn) => {
-                const isIncome = txn.type === 'income'
-                const isTransfer = txn.type === 'transfer'
-
-                return (
-                  <div key={txn.id} className="py-3.5 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-white ${
-                          isIncome ? 'bg-emerald-500' : isTransfer ? 'bg-indigo-500' : 'bg-slate-900 dark:bg-slate-800'
-                        }`}
+              activeWallets.map((w) => (
+                <div
+                  key={w.id}
+                  className="group rounded-2xl bg-[#F8F9F6] dark:bg-[#141D26] p-4 border border-[#0F1A17]/[0.08] dark:border-white/[0.08] hover:border-brand-600/40 dark:hover:border-brand-500/40 transition-colors flex flex-col justify-between min-h-[108px]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 shadow-soft-sm"
+                        style={{ backgroundColor: w.color || '#0B6E57' }}
                       >
-                        {isIncome ? (
-                          <ArrowDownLeft className="w-4 h-4 text-white" />
-                        ) : isTransfer ? (
-                          <CreditCard className="w-4 h-4 text-white" />
-                        ) : (
-                          <ArrowUpRight className="w-4 h-4 text-rose-300" />
-                        )}
-                      </div>
-                      <div>
-                        <h4 className="text-xs sm:text-sm font-semibold text-slate-900">
-                          {txn.note || txn.category?.name || 'Giao dịch không tên'}
+                        <Wallet className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <h4 className="font-display font-bold text-sm text-[#0F1A17] dark:text-[#F1F5F3] truncate">
+                          {w.name}
                         </h4>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                          <span>{txn.transaction_date}</span>
-                          <span>•</span>
-                          <span>{txn.wallet?.name}</span>
-                          {txn.category?.name && (
-                            <>
-                              <span>•</span>
-                              <span className="text-slate-600 font-medium">{txn.category.name}</span>
-                            </>
-                          )}
-                        </div>
+                        <span className="text-[11px] text-[#52605B] dark:text-[#90A39C]">
+                          {walletTypeLabel(w.type)}
+                        </span>
                       </div>
                     </div>
-
-                    <span
-                      className={`font-display font-bold text-xs sm:text-sm ${
-                        isIncome ? 'text-emerald-600 dark:text-emerald-400' : isTransfer ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-900 dark:text-slate-100'
-                      }`}
-                    >
-                      {isIncome ? '+' : isTransfer ? '' : '-'}
-                      {formatCurrency(txn.amount)}
+                  </div>
+                  <div className="mt-4 pt-2.5 border-t border-[#0F1A17]/[0.06] dark:border-white/[0.06] flex items-baseline justify-between">
+                    <span className="text-[11px] text-[#7B8A84]">Số dư</span>
+                    <span className="font-display font-bold text-base text-[#0F1A17] dark:text-[#F1F5F3] num-tabular">
+                      {formatCurrency(w.balance)}
                     </span>
                   </div>
-                )
-              })
+                </div>
+              ))
             )}
           </div>
+        </div>
+
+        {/* 3B. Category Expense Breakdown */}
+        <div className="xl:col-span-5 editorial-card p-5 sm:p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 className="font-display font-bold text-base text-[#0F1A17] dark:text-[#F1F5F3]">
+                Chi tiêu theo danh mục
+              </h3>
+              <p className="text-xs text-[#52605B] dark:text-[#90A39C] mt-0.5">
+                Phân bổ theo danh mục chi lớn nhất
+              </p>
+            </div>
+            <Link
+              to="/reports"
+              className="text-xs font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-400 inline-flex items-center gap-1"
+            >
+              <span>Chi tiết</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="h-44 flex items-center justify-center text-xs text-[#7B8A84]">
+              Đang tải biểu đồ...
+            </div>
+          ) : categoryExpense.labels.length === 0 ? (
+            <div className="h-44 rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] flex items-center justify-center text-xs text-[#52605B] dark:text-[#90A39C] text-center px-4">
+              Chưa có dữ liệu chi tiêu tháng này
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="h-40">
+                <Doughnut data={doughnutData} options={doughnutOptions} />
+              </div>
+
+              {topCategories.length > 0 && (
+                <div className="space-y-2 pt-3 border-t border-[#0F1A17]/[0.07] dark:border-white/[0.07]">
+                  {topCategories.map((cat) => (
+                    <div key={cat.name} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-2 text-[#23332E] dark:text-[#D5DFDB] font-medium truncate">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: cat.color }}
+                          />
+                          <span className="truncate">{cat.name}</span>
+                        </span>
+                        <span className="font-display font-semibold text-[#0F1A17] dark:text-[#F1F5F3] num-tabular shrink-0 ml-2">
+                          {formatCurrency(cat.value)} <span className="text-[#7B8A84] font-normal">({cat.pct}%)</span>
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#ECEEE8] dark:bg-[#16202A] overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${Math.max(4, cat.pct)}%`, backgroundColor: cat.color }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* BENTO ROW 4: Recent Transactions Ledger */}
+      <section className="editorial-card p-5 sm:p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-display font-bold text-base text-[#0F1A17] dark:text-[#F1F5F3]">
+              Giao dịch gần nhất
+            </h3>
+            <p className="text-xs text-[#52605B] dark:text-[#90A39C] mt-0.5">
+              5 khoản thu chi mới nhất trong sổ giao dịch
+            </p>
+          </div>
+          <Link
+            to="/transactions"
+            className="text-xs font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-400 inline-flex items-center gap-1"
+          >
+            <span>Xem tất cả</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="divide-y divide-[#0F1A17]/[0.07] dark:divide-white/[0.07]">
+          {loading ? (
+            <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#7B8A84]">
+              <Loader2 className="w-4 h-4 animate-spin text-brand-600" />
+              <span>Đang tải giao dịch gần nhất...</span>
+            </div>
+          ) : recentTransactions.length === 0 ? (
+            <div className="py-10 text-center text-xs text-[#52605B] dark:text-[#90A39C]">
+              Chưa có giao dịch nào được ghi lại.
+            </div>
+          ) : (
+            recentTransactions.map((txn) => {
+              const isIncome = txn.type === 'income'
+              const isTransfer = txn.type === 'transfer'
+
+              return (
+                <div
+                  key={txn.id}
+                  className="py-3.5 px-2 -mx-2 rounded-xl hover:bg-[#F4F5F0]/80 dark:hover:bg-[#16202A]/80 transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        isIncome
+                          ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-400'
+                          : isTransfer
+                            ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400'
+                            : 'bg-[#ECEEE8] dark:bg-[#16202A] text-[#0F1A17] dark:text-[#F1F5F3]'
+                      }`}
+                    >
+                      {isIncome ? (
+                        <ArrowDownLeft className="w-4 h-4" />
+                      ) : isTransfer ? (
+                        <CreditCard className="w-4 h-4" />
+                      ) : (
+                        <ArrowUpRight className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-semibold text-[#0F1A17] dark:text-[#F1F5F3] truncate">
+                        {txn.note || txn.category?.name || 'Giao dịch không tên'}
+                      </h4>
+                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-[#52605B] dark:text-[#90A39C] mt-0.5">
+                        <span className="num-tabular">{txn.transaction_date}</span>
+                        <span>•</span>
+                        <span>{txn.wallet?.name}</span>
+                        {txn.category?.name && (
+                          <>
+                            <span>•</span>
+                            <span className="text-[#23332E] dark:text-[#D5DFDB] font-medium">
+                              {txn.category.name}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`font-display font-bold text-sm num-tabular shrink-0 ${
+                      isIncome
+                        ? 'text-brand-700 dark:text-brand-400'
+                        : isTransfer
+                          ? 'text-sky-700 dark:text-sky-400'
+                          : 'text-[#0F1A17] dark:text-[#F1F5F3]'
+                    }`}
+                  >
+                    {isIncome ? '+' : isTransfer ? '' : '-'}
+                    {formatCurrency(txn.amount)}
+                  </span>
+                </div>
+              )
+            })
+          )}
         </div>
       </section>
 
@@ -921,13 +1151,12 @@ export const DashboardPage = () => {
                     </label>
                     <input
                       id="preview-amount"
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={previewForm.amount}
-                      onChange={(e) => setPreviewForm((prev) => ({ ...prev, amount: e.target.value }))}
-                      placeholder="Nhập số tiền..."
-                      className={`w-full rounded-full px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 border outline-none transition-colors ${
+                      type="text"
+                      inputMode="numeric"
+                      value={formatMoneyInput(previewForm.amount)}
+                      onChange={(e) => setPreviewForm((prev) => ({ ...prev, amount: parseMoneyInput(e.target.value) }))}
+                      placeholder="VD: 50.000"
+                      className={`w-full rounded-full px-4 py-2.5 text-sm font-display font-bold num-tabular text-slate-900 dark:text-slate-100 border outline-none transition-colors ${
                         !(Number(previewForm.amount) > 0)
                           ? 'border-amber-400 bg-amber-50/60 dark:border-amber-500/80 dark:bg-amber-950/40'
                           : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80'

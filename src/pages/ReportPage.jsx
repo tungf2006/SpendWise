@@ -116,14 +116,14 @@ export const ReportPage = () => {
       {
         label: 'Thu nhập',
         data: trend.income,
-        backgroundColor: '#10B981',
-        borderRadius: 8
+        backgroundColor: '#0B6E57',
+        borderRadius: 6
       },
       {
         label: 'Chi tiêu',
         data: trend.expense,
-        backgroundColor: '#EF4444',
-        borderRadius: 8
+        backgroundColor: '#E11D48',
+        borderRadius: 6
       }
     ]
   }
@@ -215,173 +215,154 @@ export const ReportPage = () => {
         </div>
       )}
 
-      {/* Summary KPI Cards (Theo tháng đang chọn) */}
+      {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        
-        {/* Thu nhập */}
-        <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-sm ring-1 ring-slate-900/5 dark:ring-white/10">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-5 border border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Tổng thu tháng {currentMonth}/{currentYear}</span>
-              <div className="w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
-              </div>
+        <div className="editorial-card p-5">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs text-[#52605B] dark:text-[#90A39C] font-medium">Tổng thu tháng {currentMonth}/{currentYear}</span>
+            <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-400 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
             </div>
-            <div className="font-display font-extrabold text-xl text-slate-900">
-              {formatCurrency(comparison.current.income)}
-            </div>
-            <div className="mt-2 text-[11px] flex items-center gap-1 text-slate-500">
-              <span>So với tháng trước:</span>
-              <strong className={comparison.diffIncomePercent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
-                {comparison.diffIncomePercent >= 0 ? '+' : ''}{comparison.diffIncomePercent}%
-              </strong>
-            </div>
+          </div>
+          <div className="font-display font-extrabold text-2xl text-[#0F1A17] dark:text-[#F1F5F3] num-tabular">
+            {formatCurrency(comparison.current.income)}
+          </div>
+          <div className="mt-2 text-xs flex items-center gap-1 text-[#52605B] dark:text-[#90A39C]">
+            <span>So với tháng trước:</span>
+            <strong className={`num-tabular ${comparison.diffIncomePercent >= 0 ? 'text-brand-700 dark:text-brand-400' : 'text-rose-600 dark:text-rose-400'}`}>
+              {comparison.diffIncomePercent >= 0 ? '+' : ''}{comparison.diffIncomePercent}%
+            </strong>
           </div>
         </div>
 
-        {/* Chi tiêu */}
-        <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-sm ring-1 ring-slate-900/5 dark:ring-white/10">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-5 border border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Tổng chi tháng {currentMonth}/{currentYear}</span>
-              <div className="w-7 h-7 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-                <TrendingDown className="w-4 h-4" />
-              </div>
+        <div className="editorial-card p-5">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs text-[#52605B] dark:text-[#90A39C] font-medium">Tổng chi tháng {currentMonth}/{currentYear}</span>
+            <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <TrendingDown className="w-4 h-4" />
             </div>
-            <div className="font-display font-extrabold text-xl text-slate-900">
-              {formatCurrency(comparison.current.expense)}
-            </div>
-            <div className="mt-2 text-[11px] flex items-center gap-1 text-slate-500">
-              <span>So với tháng trước:</span>
-              <strong className={comparison.diffExpensePercent <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
-                {comparison.diffExpensePercent >= 0 ? '+' : ''}{comparison.diffExpensePercent}%
-              </strong>
-            </div>
+          </div>
+          <div className="font-display font-extrabold text-2xl text-[#0F1A17] dark:text-[#F1F5F3] num-tabular">
+            {formatCurrency(comparison.current.expense)}
+          </div>
+          <div className="mt-2 text-xs flex items-center gap-1 text-[#52605B] dark:text-[#90A39C]">
+            <span>So với tháng trước:</span>
+            <strong className={`num-tabular ${comparison.diffExpensePercent <= 0 ? 'text-brand-700 dark:text-brand-400' : 'text-rose-600 dark:text-rose-400'}`}>
+              {comparison.diffExpensePercent >= 0 ? '+' : ''}{comparison.diffExpensePercent}%
+            </strong>
           </div>
         </div>
 
-        {/* Tiết kiệm ròng */}
-        <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-sm ring-1 ring-slate-900/5 dark:ring-white/10">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-5 border border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Dòng tiền ròng {currentMonth}/{currentYear}</span>
-              <div className="w-7 h-7 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                <DollarSign className="w-4 h-4" />
-              </div>
-            </div>
-            <div className={`font-display font-extrabold text-xl ${comparison.current.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-              {formatCurrency(comparison.current.net)}
-            </div>
-            <div className="mt-2 text-[11px] text-slate-400">
-              {comparison.current.net >= 0 ? 'Thặng dư tích lũy tốt' : 'Cần thắt chặt chi tiêu'}
+        <div className="editorial-card p-5">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs text-[#52605B] dark:text-[#90A39C] font-medium">Dòng tiền ròng {currentMonth}/{currentYear}</span>
+            <div className="w-8 h-8 rounded-xl bg-[#ECEEE8] dark:bg-[#16202A] text-[#0F1A17] dark:text-[#F1F5F3] flex items-center justify-center">
+              <DollarSign className="w-4 h-4" />
             </div>
           </div>
+          <div className={`font-display font-extrabold text-2xl num-tabular ${comparison.current.net >= 0 ? 'text-brand-700 dark:text-brand-400' : 'text-rose-600 dark:text-rose-400'}`}>
+            {formatCurrency(comparison.current.net)}
+          </div>
+          <div className="mt-2 text-xs text-[#52605B] dark:text-[#90A39C]">
+            {comparison.current.net >= 0 ? 'Thặng dư tích lũy tốt' : 'Cần thắt chặt chi tiêu'}
+          </div>
         </div>
-
       </div>
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Category Expense Donut Chart */}
-        <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-6 border border-slate-100 flex flex-col justify-between h-full">
-            <h3 className="font-display font-bold text-slate-900 text-sm mb-4">
-              Cơ cấu Chi tiêu theo Danh mục (Tháng {currentMonth}/{currentYear})
-            </h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="editorial-card p-6 flex flex-col justify-between h-full">
+          <h3 className="font-display font-bold text-[#0F1A17] dark:text-[#F1F5F3] text-base mb-4">
+            Cơ cấu chi tiêu theo danh mục ({currentMonth}/{currentYear})
+          </h3>
 
-            {loading ? (
-              <div className="h-64 flex items-center justify-center text-xs text-slate-400">
-                <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
-              </div>
-            ) : donutData.labels.length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-xs text-slate-400 text-center">
-                Chưa có dữ liệu chi tiêu trong tháng {currentMonth}/{currentYear} để vẽ biểu đồ tròn.
-              </div>
-            ) : (
-              <div className="h-64 relative flex items-center justify-center">
-                <Doughnut
-                  data={themedDonutData}
-                  options={{
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                      legend: {
-                        position: 'bottom',
-                        labels: { boxWidth: 12, font: { size: 10 }, color: chartLegendColor }
-                      },
-                      tooltip: {
-                        callbacks: {
-                          label: (ctx) => `${ctx.label}: ${formatCurrency(ctx.parsed || 0)}`
-                        }
-                      }
+          {loading ? (
+            <div className="h-64 flex items-center justify-center text-xs text-[#7B8A84]">
+              <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
+            </div>
+          ) : donutData.labels.length === 0 ? (
+            <div className="h-64 rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] flex items-center justify-center text-xs text-[#52605B] dark:text-[#90A39C] text-center px-4">
+              Chưa có dữ liệu chi tiêu trong tháng {currentMonth}/{currentYear} để vẽ biểu đồ tròn.
+            </div>
+          ) : (
+            <div className="h-64 relative flex items-center justify-center">
+              <Doughnut
+                data={themedDonutData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: {
+                      position: 'bottom',
+                      labels: { boxWidth: 10, font: { size: 11 }, color: chartLegendColor }
                     },
-                    cutout: '68%'
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Comparison Bar Chart */}
-        <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-6 border border-slate-100 flex flex-col justify-between h-full">
-            <h3 className="font-display font-bold text-slate-900 text-sm mb-4">
-              Biến động Thu/Chi theo {period === 'week' ? 'Tuần' : period === 'year' ? 'Năm' : 'Tháng'}
-            </h3>
-
-            {loading ? (
-              <div className="h-64 flex items-center justify-center text-xs text-slate-400">
-                <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
-              </div>
-            ) : !hasBarData ? (
-              <div className="h-64 flex items-center justify-center text-xs text-slate-400 text-center">
-                Chưa có giao dịch thu/chi trong kỳ này để vẽ biểu đồ cột.
-              </div>
-            ) : (
-              <div className="h-64 relative">
-                <Bar
-                  data={barChartData}
-                  options={{
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                      legend: {
-                        position: 'bottom',
-                        labels: { boxWidth: 12, font: { size: 10 }, color: chartLegendColor }
-                      },
-                      tooltip: {
-                        callbacks: {
-                          label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.parsed?.y || 0)}`
-                        }
-                      }
-                    },
-                    scales: {
-                      y: {
-                        beginAtZero: true,
-                        grid: { color: chartGridColor },
-                        ticks: {
-                          color: chartLegendColor,
-                          font: { size: 10 },
-                          callback: (value) => formatCompactVnd(value)
-                        }
-                      },
-                      x: {
-                        grid: { color: chartGridColor },
-                        ticks: {
-                          color: chartLegendColor,
-                          font: { size: 10 }
-                        }
+                    tooltip: {
+                      callbacks: {
+                        label: (ctx) => `${ctx.label}: ${formatCurrency(ctx.parsed || 0)}`
                       }
                     }
-                  }}
-                />
-              </div>
-            )}
-          </div>
+                  },
+                  cutout: '68%'
+                }}
+              />
+            </div>
+          )}
         </div>
 
+        <div className="editorial-card p-6 flex flex-col justify-between h-full">
+          <h3 className="font-display font-bold text-[#0F1A17] dark:text-[#F1F5F3] text-base mb-4">
+            Biến động thu/chi theo {period === 'week' ? 'tuần' : period === 'year' ? 'năm' : 'tháng'}
+          </h3>
+
+          {loading ? (
+            <div className="h-64 flex items-center justify-center text-xs text-[#7B8A84]">
+              <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
+            </div>
+          ) : !hasBarData ? (
+            <div className="h-64 rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] flex items-center justify-center text-xs text-[#52605B] dark:text-[#90A39C] text-center px-4">
+              Chưa có giao dịch thu/chi trong kỳ này để vẽ biểu đồ cột.
+            </div>
+          ) : (
+            <div className="h-64 relative">
+              <Bar
+                data={barChartData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: {
+                      position: 'bottom',
+                      labels: { boxWidth: 10, font: { size: 11 }, color: chartLegendColor }
+                    },
+                    tooltip: {
+                      callbacks: {
+                        label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.parsed?.y || 0)}`
+                      }
+                    }
+                  },
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      grid: { color: chartGridColor },
+                      ticks: {
+                        color: chartLegendColor,
+                        font: { size: 11 },
+                        callback: (value) => formatCompactVnd(value)
+                      }
+                    },
+                    x: {
+                      grid: { color: chartGridColor },
+                      ticks: {
+                        color: chartLegendColor,
+                        font: { size: 11 }
+                      }
+                    }
+                  }
+                }}
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

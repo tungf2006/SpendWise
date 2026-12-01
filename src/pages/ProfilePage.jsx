@@ -139,7 +139,7 @@ export const ProfilePage = () => {
           <button
             type="button"
             onClick={handleSignOut}
-            className="px-4 py-2 rounded-full bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 border border-rose-200/60 dark:border-rose-800/60 transition-colors cursor-pointer"
+            className="h-10 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 border border-rose-200/60 dark:border-rose-800/60 transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Đăng xuất</span>
@@ -147,38 +147,34 @@ export const ProfilePage = () => {
         }
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* User Card */}
-        <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-6 border border-slate-100 text-center flex flex-col items-center">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center text-2xl font-black shadow-soft-xl ring-4 ring-slate-100 dark:ring-slate-800 mb-3">
-              {getUserInitials(fullName, user?.email, 'SW')}
-            </div>
-            <h3 className="font-display font-bold text-base text-slate-900">{fullName || 'Người dùng SpendWise'}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">{user?.email}</p>
+        <div className="editorial-card p-6 text-center flex flex-col items-center">
+          <div className="w-20 h-20 rounded-2xl bg-[#07221B] dark:bg-brand-600 text-white flex items-center justify-center text-2xl font-display font-bold shadow-soft-md mb-3.5">
+            {getUserInitials(fullName, user?.email, 'SW')}
+          </div>
+          <h3 className="font-display font-bold text-base text-[#0F1A17] dark:text-[#F1F5F3]">{fullName || 'Người dùng SpendWise'}</h3>
+          <p className="text-xs text-[#52605B] dark:text-[#90A39C] mt-0.5">{user?.email}</p>
 
-            <div className="w-full mt-6 pt-4 border-t border-slate-100 space-y-2 text-left text-xs">
-              <div className="flex justify-between py-1 text-slate-500">
-                <span>Trạng thái:</span>
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">Đang hoạt động</span>
-              </div>
-              <div className="flex justify-between py-1 text-slate-500">
-                <span>Tham gia:</span>
-                <span className="font-medium text-slate-700">
-                  {user?.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : 'Mới tham gia'}
-                </span>
-              </div>
+          <div className="w-full mt-6 pt-4 border-t border-[#0F1A17]/[0.07] dark:border-white/[0.07] space-y-2 text-left text-xs">
+            <div className="flex justify-between py-1 text-[#52605B] dark:text-[#90A39C]">
+              <span>Trạng thái</span>
+              <span className="font-semibold text-brand-700 dark:text-brand-400">Đang hoạt động</span>
+            </div>
+            <div className="flex justify-between py-1 text-[#52605B] dark:text-[#90A39C]">
+              <span>Tham gia</span>
+              <span className="font-medium text-[#0F1A17] dark:text-[#F1F5F3] num-tabular">
+                {user?.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : 'Mới tham gia'}
+              </span>
             </div>
           </div>
         </div>
 
         {/* Edit Profile Form */}
-        <div className="md:col-span-2 rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-6 sm:p-8 border border-slate-100">
-            <h3 className="font-display font-bold text-base text-slate-900 mb-4">
-              Thông tin nhận chuyển khoản mặc định
-            </h3>
+        <div className="md:col-span-2 editorial-card p-6 sm:p-7">
+          <h3 className="font-display font-bold text-base text-[#0F1A17] dark:text-[#F1F5F3] mb-4">
+            Thông tin nhận chuyển khoản mặc định
+          </h3>
 
             {statusMsg.text && (
               <div
@@ -346,13 +342,12 @@ export const ProfilePage = () => {
                 <button
                   type="submit"
                   disabled={passwordLoading}
-                  className="rounded-full bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 dark:hover:bg-brand-500 px-6 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-60 cursor-pointer"
+                  className="h-10 rounded-xl bg-[#07221B] dark:bg-brand-600 hover:bg-[#0B3328] dark:hover:bg-brand-500 px-6 text-sm font-semibold text-white transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {passwordLoading ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
                 </button>
               </form>
             </div>
-          </div>
         </div>
 
       </div>

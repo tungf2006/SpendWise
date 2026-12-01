@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { PageHeader } from '@/components/common/PageHeader'
-import { formatCurrency } from '@/utils/formatCurrency'
+import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/formatCurrency'
 import { useAuth } from '@/context/useAuth'
 import { POPULAR_BANKS, generateVietQrUrl, splitBill } from '@/services/vietqrService'
 import { QrCode, Users, Download, Copy, Check, CreditCard } from 'lucide-react'
@@ -145,15 +145,15 @@ export const BillSplitVietQR = () => {
                   Tổng tiền hóa đơn (VNĐ)
                 </label>
                 <input
-                  type="number"
-                  min="1000"
-                  step="5000"
-                  value={totalAmount}
+                  type="text"
+                  inputMode="numeric"
+                  value={formatMoneyInput(totalAmount)}
                   onChange={(e) => {
                     resetCopiedState()
-                    setTotalAmount(e.target.value)
+                    setTotalAmount(parseMoneyInput(e.target.value))
                   }}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-base font-display font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  placeholder="VD: 360.000"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-base font-display font-bold num-tabular text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
 
@@ -199,14 +199,14 @@ export const BillSplitVietQR = () => {
               </div>
 
               {/* Calculated per person highlight */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-brand-50 to-emerald-50 dark:from-brand-900/30 dark:to-emerald-950/30 border border-brand-200/60 dark:border-brand-500/30 flex items-center justify-between">
+              <div className="p-4 rounded-2xl vault-surface text-white flex items-center justify-between gap-3 shadow-soft-md">
                 <div>
-                  <span className="text-[11px] font-semibold text-slate-500 block">Mỗi người cần chuyển</span>
-                  <span className="font-display font-black text-2xl text-brand-700 dark:text-blue-300 tracking-tight">
+                  <span className="text-[11px] font-medium text-emerald-200/75 block">Mỗi người cần chuyển</span>
+                  <span className="font-display font-extrabold text-2xl text-white tracking-tight num-tabular">
                     {splitResult ? formatCurrency(splitResult.amountPerPerson) : '—'}
                   </span>
                 </div>
-                <div className="text-right text-xs text-slate-500">
+                <div className="text-right text-xs text-emerald-100/75 num-tabular">
                   <span>Tổng chia: {splitResult ? formatCurrency(splitResult.totalAmountWithTip) : '—'}</span>
                 </div>
               </div>

@@ -8,48 +8,70 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Emerald Vault — Neo-Banking Editorial Primary
         brand: {
-          50: '#F5F7FF',
-          100: '#EBF0FE',
-          200: '#D6E0FD',
-          300: '#B0C4FC',
-          400: '#7596FF',
-          500: '#3B68FF',
-          600: '#2554E8',
-          700: '#1A42C9',
-          800: '#14339E',
-          900: '#0F267A',
+          50: '#ECFDF5',
+          100: '#D1FAE5',
+          200: '#A7F3D0',
+          300: '#6EE7B7',
+          400: '#34D399',
+          500: '#10B981',
+          600: '#0B6E57',
+          700: '#085745',
+          800: '#074436',
+          900: '#06362B',
+          950: '#032019',
+        },
+        // Warm Brass / Amber Accent
+        brass: {
+          50: '#FFFBEB',
+          100: '#FEF3C7',
+          200: '#FDE68A',
+          400: '#F59E0B',
+          500: '#D97706',
+          600: '#B45309',
+          700: '#92400E',
         },
         sts: {
-          safe: '#10B981',      // Xanh ngọc an toàn
-          warning: '#F59E0B',   // Vàng hổ phách cảnh báo
-          danger: '#F43F5E',    // Đỏ hồng vượt mức
+          safe: '#0B6E57',      // Xanh ngọc bảo tín an toàn
+          warning: '#D97706',   // Hổ phách cảnh báo
+          danger: '#BE123C',    // Đỏ thẫm vượt mức
         },
         surface: {
           DEFAULT: '#FFFFFF',
-          soft: '#F8FAFC',
-          muted: '#F1F5F9',
-          dark: '#0B0F19',
-        }
+          canvas: '#F4F5F0',
+          soft: '#ECEEE8',
+          muted: '#E4E7DF',
+          dark: '#090D11',
+          darkCard: '#10171E',
+          darkElevated: '#16202A',
+        },
+        ink: {
+          DEFAULT: '#0F1A17',
+          muted: '#52605B',
+          subtle: '#7B8A84',
+        },
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['"Outfit"', '"Plus Jakarta Sans"', 'sans-serif'],
       },
       boxShadow: {
-        'soft-sm': '0 2px 8px -2px rgba(15, 23, 42, 0.04), 0 1px 4px -1px rgba(15, 23, 42, 0.02)',
-        'soft-md': '0 12px 32px -4px rgba(15, 23, 42, 0.06), 0 4px 12px -2px rgba(15, 23, 42, 0.03)',
-        'soft-lg': '0 16px 40px -8px rgba(15, 23, 42, 0.08), 0 6px 16px -4px rgba(15, 23, 42, 0.04)',
-        'soft-xl': '0 24px 48px -12px rgba(15, 23, 42, 0.08), 0 8px 24px -4px rgba(15, 23, 42, 0.04)',
-        'soft-2xl': '0 28px 60px -15px rgba(15, 23, 42, 0.14), 0 12px 32px -6px rgba(15, 23, 42, 0.06)',
-        'glow-emerald': '0 16px 36px -8px rgba(16, 185, 129, 0.35)',
-        'glow-brand': '0 16px 36px -8px rgba(59, 104, 255, 0.35)',
-        'inner-light': 'inset 0 1px 1px 0 rgba(255, 255, 255, 0.7)',
-        'inner-dark': 'inset 0 1px 1px 0 rgba(255, 255, 255, 0.1)',
+        'soft-sm': '0 1px 2px 0 rgba(15, 26, 23, 0.04), 0 1px 3px 0 rgba(15, 26, 23, 0.03)',
+        'soft-md': '0 8px 24px -6px rgba(15, 26, 23, 0.06), 0 2px 8px -2px rgba(15, 26, 23, 0.03)',
+        'soft-lg': '0 16px 36px -8px rgba(15, 26, 23, 0.08), 0 4px 14px -4px rgba(15, 26, 23, 0.04)',
+        'soft-xl': '0 22px 48px -12px rgba(15, 26, 23, 0.10), 0 8px 20px -6px rgba(15, 26, 23, 0.05)',
+        'soft-2xl': '0 28px 64px -16px rgba(15, 26, 23, 0.16), 0 12px 28px -8px rgba(15, 26, 23, 0.08)',
+        'vault': '0 24px 54px -14px rgba(6, 42, 34, 0.42), 0 8px 20px -8px rgba(6, 42, 34, 0.25)',
+        'glow-emerald': '0 14px 32px -8px rgba(11, 110, 87, 0.35)',
+        'glow-brand': '0 14px 32px -8px rgba(11, 110, 87, 0.32)',
+        'inner-light': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.85)',
+        'inner-dark': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.07)',
       },
       borderRadius: {
-        '3xl': '1.75rem',
-        '4xl': '2.25rem',
+        '2xl': '1.125rem',
+        '3xl': '1.5rem',
+        '4xl': '2rem',
       },
       keyframes: {
         'fade-in': {
@@ -57,18 +79,23 @@ export default {
           '100%': { opacity: '1' },
         },
         'modal-pop': {
-          '0%': { opacity: '0', transform: 'scale(0.95)' },
-          '100%': { opacity: '1', transform: 'scale(1)' },
+          '0%': { opacity: '0', transform: 'scale(0.96) translateY(4px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
         },
         'slide-up': {
-          '0%': { opacity: '0', transform: 'translateY(1rem)' },
+          '0%': { opacity: '0', transform: 'translateY(0.75rem)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'reveal-in': {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
         'fade-in': 'fade-in 0.2s ease-out both',
-        'modal-pop': 'modal-pop 0.2s cubic-bezier(0.32, 0.72, 0, 1) both',
-        'slide-up': 'slide-up 0.25s cubic-bezier(0.32, 0.72, 0, 1) both',
+        'modal-pop': 'modal-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'slide-up': 'slide-up 0.26s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'reveal-in': 'reveal-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

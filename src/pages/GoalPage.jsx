@@ -273,10 +273,10 @@ export const GoalPage = () => {
   }
 
   const inputClass =
-    'w-full rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/80 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/20'
+    'w-full h-11 rounded-xl border border-[#0F1A17]/[0.1] dark:border-white/[0.1] bg-[#F4F5F0] dark:bg-[#16202A] px-4 text-sm text-[#0F1A17] dark:text-[#F1F5F3] focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600'
 
   const labelClass =
-    'mb-1 block text-xs font-bold uppercase tracking-wider text-slate-700'
+    'mb-1.5 block text-xs font-semibold text-[#23332E] dark:text-[#D5DFDB]'
 
   return (
     <div className="space-y-6">

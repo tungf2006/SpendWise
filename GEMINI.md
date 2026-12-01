@@ -144,11 +144,11 @@ BẮT BUỘC dùng thống nhất khi đặt tên code và hiển thị giao di�
 
 ---
 
-## 8. QUY CHUẨN THIẾT KẾ UI/UX (Awwwards / Apple-tier)
-- **Typography:** `Plus Jakarta Sans` (Nội dung) + `Outfit` (Số tiền & Tiêu đề).
-- **Cấu trúc thẻ Double-Bezel:** Vỏ ngoài bo tròn lớn `rounded-[2rem]` + Lõi trong bo đồng tâm `rounded-[calc(2rem-0.375rem)]`.
-- **Navigation:** Floating Island Navbar trên Desktop + Floating Dock ở đáy màn hình Mobile.
-- **Nút bấm:** Pill-shaped `rounded-full` với Button-in-Button trailing icon.
+## 8. QUY CHUẨN THIẾT KẾ UI/UX (Neo-Banking Editorial — Emerald Vault & Obsidian)
+- **Thẩm mỹ & Bảng màu:** Nền sáng Warm Ivory Slate (`#F4F5F0`) / nền tối Deep Obsidian (`#090D11` & card `#10171E`), thương hiệu chính **Emerald Vault** (`#0B6E57` / `#10B981`) kết hợp điểm nhấn **Warm Brass** (`#B45309` / `#F59E0B`), triệt tiêu AI-slop.
+- **Typography:** `Plus Jakarta Sans` (Nội dung) + `Outfit` (Số tiền & Tiêu đề) + bắt buộc `tabular-nums` (`.num-tabular`) cho mọi số tiền và tỷ lệ %.
+- **Bố cục & Điều hướng:** Desktop (`>= 1024px`) dùng **Collapsible Sidebar Rail** (`src/components/layout/Sidebar.jsx` + `navItems.js`) kết hợp **Minimal Top Command Bar** (`Navbar.jsx`, phím tắt `Ctrl+K` nhảy vào Quick Entry); Mobile dùng **Floating Bottom Dock** (`BottomNav.jsx`) + Drawer mở rộng; Auth dùng **Split-Screen Editorial Showcase** (`AuthShell.jsx`).
+- **Điểm nhấn Dashboard:** **Asymmetric Bento Grid** với thẻ **Safe-to-Spend Emerald Vault Hero** tích hợp **SVG Semi-Arc Health Gauge** đặt cạnh **Quick Entry Command Deck** (có mẫu câu thử nhanh & live parsed badges), hỗ trợ `prefers-reduced-motion` và chuẩn tương phản WCAG 4.5:1.
 
 ---
 

@@ -1,7 +1,7 @@
 import React from 'react'
 
 /**
- * Reusable PageHeader component tuân thủ chuẩn Typography và Spacing Awwwards-tier
+ * Reusable PageHeader component theo phong cách Neo-Banking Editorial
  */
 export const PageHeader = ({
   eyebrow = '',
@@ -10,18 +10,19 @@ export const PageHeader = ({
   actions = null
 }) => {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 pb-5 border-b border-[#0F1A17]/[0.08] dark:border-white/[0.08]">
       <div className="min-w-0 flex-1">
         {eyebrow && (
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/5 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 text-[10px] font-semibold tracking-wider uppercase mb-1.5 border border-slate-200/60 dark:border-slate-700">
-            {eyebrow}
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 dark:text-brand-400 mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-600 dark:bg-brand-400" aria-hidden="true" />
+            <span>{eyebrow}</span>
           </div>
         )}
-        <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight">
+        <h1 className="font-display font-bold text-2xl sm:text-[30px] leading-tight text-[#0F1A17] dark:text-[#F1F5F3] tracking-tight">
           {title}
         </h1>
         {description && (
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#52605B] dark:text-[#90A39C] mt-1.5 max-w-[65ch] leading-relaxed">
             {description}
           </p>
         )}
