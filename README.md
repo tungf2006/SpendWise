@@ -1,125 +1,135 @@
-# 💰 SpendWise – Hệ Thống Quản Lý Chi Tiêu Cá Nhân Thông Minh
+# SpendWise – Hệ Thống Quản Lý Chi Tiêu Cá Nhân Thông Minh
 
-> Dự án đồ án phát triển ứng dụng Web Responsive (Mobile-First) và Progressive Web App (PWA) hỗ trợ người dùng kiểm soát tài chính cá nhân chủ động.
-
----
-
-## 🌟 Tính Năng Nổi Bật (3 Điểm Khác Biệt Cốt Lõi)
-1. **Chỉ số Safe-to-spend hôm nay:** Tự động tính toán số tiền an toàn có thể chi tiêu trong ngày dựa trên hạn mức ngân sách còn lại, các khoản định kỳ sắp tới và số ngày còn lại trong tháng.
-2. **Nhập nhanh bằng câu tự nhiên (Quick Entry):** Gõ câu tự nhiên như `"cafe 35k hôm qua momo"`, hệ thống tự tách số tiền, ngày, ví và danh mục với form xem trước an toàn.
-3. **Trợ lý AI Gemini:** Hỏi đáp tra cứu lịch sử chi tiêu và nhận lời khuyên phân bổ tài chính thông minh qua Google Gemini API.
+> **Đồ án thực tế Công nghệ phần mềm** — Trường Đại học Giao thông vận tải Thành phố Hồ Chí Minh (**UTH**)  
+> **Giảng viên hướng dẫn:** TS. Lê Văn Quốc Anh  
+> **Nền tảng:** Web App Responsive (Mobile-First) & Progressive Web App (PWA) · **100% Tiếng Việt**
 
 ---
 
-## 👥 Thành Viên Nhóm & Phân Công Chính Thức
+## Tổng Quan & Điểm Nổi Bật
 
-> 📌 **DÀNH CHO THÀNH VIÊN NHẬN VIỆC:** Mọi thành viên bắt buộc đọc hướng dẫn chi tiết tại **[HUONG_DAN_LAM_VIEC.md](HUONG_DAN_LAM_VIEC.md)** để biết nhánh Git cần tạo, danh sách file code và mẫu viết Use Case.
+SpendWise là nền tảng quản lý tài chính cá nhân gồm **12 nhóm chức năng / 26 Use Cases (`UC01`–`UC26`)**, xây dựng theo kiến trúc 3 tầng (**React 19 + Express 5 REST API + Supabase PostgreSQL/RLS**):
 
-| Vai trò | Thành viên | Phụ trách chính | Nhánh Git quy chuẩn |
-| :--- | :--- | :--- | :--- |
-| **Leader / Tech Lead** | **Phan Thanh Tùng** | Kiến trúc hệ thống, Bảo mật & Backend API, Supabase DB, Trợ lý AI Gemini (`UC21`), CI/CD, Đồng tiếp quản Dữ liệu lõi (`UC06-13`) | `feature/security-infra-lead`, `feature/ai-assistant-lead`, `feature/core-data-lead` |
-| **TV1 (BA/QA Lead & Full-stack)** | **Trương Bích Vân** | Vẽ Use Case (1 tổng + 4 phân rã), Test Plan, Xác thực (`UC01-05`), Tiết kiệm (`UC22-23`), VietQR (`UC26`) | `feature/auth-goal-tv1`, `feature/vietqr-tv1` |
-| **TV2 (Frontend Lead & UI/PWA)** | **Hồ Nguyên Văn** | Wireframe UI, PWA, Ngân sách tháng (`UC14-15`), Dashboard (`UC16`), Báo cáo Chart.js (`UC17`) | `feature/dashboard-reports-tv2`, `feature/budget-tv2` |
-| **TV3 (Full-stack - Smart & Core Data)** | **Lê Hoài Quốc** | Vẽ Class Diagram, Nhập nhanh câu tự nhiên (`UC18-19`), Safe-to-spend (`UC20`), Định kỳ & Chuông (`UC24-25`), Đồng tiếp quản Dữ liệu lõi (`UC06-13`) | `feature/smart-features-tv3`, `feature/recurring-tv3`, `feature/core-data-lead` |
+1. **Chỉ số Safe-to-Spend hôm nay (`UC20`):** Tự động tính hạn mức chi tiêu an toàn trong ngày dựa trên ngân sách tháng còn lại, các khoản định kỳ sắp đến hạn và số ngày còn lại trong tháng, hiển thị trực quan bằng **SVG Semi-Arc Health Gauge** (kèm cơ chế fallback cục bộ khi Backend offline).
+2. **Nhập nhanh bằng câu tự nhiên — Quick Entry (`UC18`–`UC19`):** Hỗ trợ phím tắt `Ctrl+K`, bóc tách số tiền (cả `35.5k`, `1tr25`, `1tr25k`), ngày tương đối/cụ thể (`hôm qua`, `hôm kia`, `dd/mm/yy`), ví và danh mục; tự mở **Modal Preview UC19** đánh dấu viền vàng cho trường thiếu/không hợp lệ trước khi lưu.
+3. **Trợ lý AI Gemini (`UC21`):** Đóng gói ngữ cảnh tài chính thực tế (số dư ví, Safe-to-Spend, ngân sách, giao dịch) gửi qua Backend Express 5 sử dụng SDK chính chủ `@google/genai` (kèm fallback model tự động và 4 **Quick Reply Chips**).
+4. **Giao diện Neo-Banking Editorial & Bảo mật toàn diện:** Bảng màu **Emerald Vault & Deep Obsidian** (Light/Dark Mode đạt chuẩn tương phản WCAG `4.5:1`), **Collapsible Sidebar Rail** trên Desktop, **Floating Bottom Dock** trên Mobile, auto-format dấu chấm hàng nghìn (`500.000`) thống nhất mọi ô nhập tiền, cùng **Supabase PKCE + Google OAuth + Identity Linking (`/settings/security`) + Row Level Security (RLS)** trên 100% bảng dữ liệu.
 
 ---
 
-## 🛠️ Công Nghệ Sử Dụng (Tech Stack)
-* **Frontend:** Vite + React 19 + Tailwind CSS + Lucide Icons + Chart.js
-* **Backend & Database:** Supabase (PostgreSQL 15 + Row Level Security)
-* **Trí tuệ nhân tạo:** Google Gemini API (`@google/generative-ai`)
-* **Tiện ích:** Chuẩn VietQR API (`img.vietqr.io`)
+## Thông Tin Nhóm & Phân Công Chính Thức
+
+| Vai trò | Họ và tên | MSSV | Phụ trách chính |
+| :--- | :--- | :---: | :--- |
+| **Leader / Tech Lead** | **Phan Thanh Tùng** | `066206004656` | Kiến trúc hệ thống, Bảo mật Auth/RLS & Backend Express 5, Supabase DB, Trợ lý AI Gemini (`UC21`), CI/CD, Đồng tiếp quản Dữ liệu lõi (`UC06`–`UC13`) |
+| **TV1 (BA/QA Lead & Full-stack)** | **Trương Bích Vân** | `068303009740` | Sơ đồ Use Case (1 tổng + 4 phân rã), Test Plan & 50 Test Cases, Xác thực (`UC01`–`UC05`), Mục tiêu tiết kiệm (`UC22`–`UC23`), Chia hóa đơn VietQR (`UC26`) |
+| **TV2 (Frontend Lead & UI/PWA)** | **Hồ Nguyên Văn** | `054206009901` | Thiết kế UI/Wireframe, Layout & Dark/Light Theme, PWA, Ngân sách tháng (`UC14`–`UC15`), Dashboard (`UC16`), Báo cáo Chart.js (`UC17`) |
+| **TV3 (Full-stack — Smart & Core Data)** | **Lê Hoài Quốc** | `079205009219` | Class Diagram, Nhập nhanh câu tự nhiên (`UC18`–`UC19`), Safe-to-Spend (`UC20`), Giao dịch định kỳ & Thông báo (`UC24`–`UC25`), Đồng tiếp quản Dữ liệu lõi (`UC06`–`UC13`) |
 
 ---
 
-## 🚀 Hướng Dẫn Cài Đặt & Chạy Dành Cho Thành Viên
+## Công Nghệ Sử Dụng (Tech Stack)
+
+- **Frontend:** React 19, Vite 8, Tailwind CSS 3, Motion v14, React Router 7, Chart.js (`react-chartjs-2`), Lucide Icons, PWA (`manifest.json`, `sw.js`).
+- **Backend REST API:** Node.js + Express 5, Helmet, CORS whitelist, `express-rate-limit` (theo IP & User), xác thực JWT `requireAuth` fail-closed.
+- **Database & Auth:** Supabase (PostgreSQL 17, Auth PKCE Email/Password + Google OAuth, Row Level Security 100% bảng, Atomic RPC Transactions).
+- **Trí tuệ nhân tạo:** Google Gemini API qua SDK chính chủ `@google/genai` (chỉ chạy ở Backend, không lộ key ở Client).
+- **Tiện ích & Kiểm thử:** Chuẩn VietQR API (`img.vietqr.io`), Vitest 5, Supertest, jsdom, Oxlint, GitHub Actions CI.
+
+---
+
+## Hướng Dẫn Cài Đặt & Chạy Nhanh
 
 ### 1. Clone & Cài đặt thư viện
 ```bash
-# Clone dự án về máy
-git clone <URL_REPO_CUA_NHOM>
+git clone https://github.com/tungf2006/SpendWise.git
 cd SpendWise
-
-# Cài đặt toàn bộ dependencies
 npm install
 ```
 
 ### 2. Cấu hình biến môi trường
-Sao chép file `.env.example` thành `.env`:
+Tạo file `.env` (Frontend) từ `.env.example` và `server/.env` (Backend) từ `server/.env.example`:
 ```bash
 cp .env.example .env
+cp server/.env.example server/.env
 ```
-Mở file `.env` và điền cấu hình Supabase + địa chỉ Backend do Leader cung cấp (tuyệt đối **không** đặt `VITE_GEMINI_API_KEY` ở `.env` phía Frontend; khóa `GEMINI_API_KEY` được cấu hình riêng ở `server/.env`):
-```env
-VITE_SUPABASE_URL=https://ndeohlqneywsducsyqsb.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_...
-VITE_API_BASE_URL=http://localhost:5000
-```
+- **`.env` (Frontend):** Cấu hình `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL=http://localhost:5000`. *(Tuyệt đối không khai báo `VITE_GEMINI_API_KEY` hay `service_role` ở Frontend.)*
+- **`server/.env` (Backend):** Cấu hình `PORT=5000`, `CORS_ORIGIN=http://localhost:5173`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-2.5-flash`, `GEMINI_FALLBACK_MODEL=gemini-3.8-flash`.
 
-### 3. Chạy ứng dụng ở môi trường phát triển
+### 3. Khởi chạy Full-Stack (Local)
+Mở 2 terminal riêng biệt:
 ```bash
-# Khởi chạy giao diện Frontend (React 19) - http://localhost:5173
-npm run dev
-
-# Khởi chạy Backend REST API (Node.js/Express) - http://localhost:5000
+# Terminal 1 — Backend Express 5 REST API (http://localhost:5000)
 npm run server
+
+# Terminal 2 — Frontend React 19 + Vite (http://localhost:5173)
+npm run dev
 ```
 
-### 4. Quy trình phối hợp nhánh Git chuẩn
-- **Mô hình luồng nhánh:** Tách nhánh `feature/*` từ `develop` -> Mở Pull Request vào `develop` -> Kiểm thử nghiệm thu hoàn tất -> Leader merge `develop` vào `main`.
-- **Nguyên tắc bảo vệ:** Tuyệt đối không push trực tiếp lên `main` và `develop` (Branch Protection được kích hoạt).
-- Chi tiết xem tại **[docs/git/WORKFLOW.md](docs/git/WORKFLOW.md)** và **[HUONG_DAN_LAM_VIEC.md](HUONG_DAN_LAM_VIEC.md)**.
+### 4. Trải nghiệm nhanh dành cho Giảng viên (1-Click Demo)
+- Truy cập `http://localhost:5173/login`.
+- Nhấn nút **Đăng nhập 1-Click tài khoản Demo** (sử dụng sẵn tài khoản mẫu `demo@spendwise.vn`) để trải nghiệm ngay đầy đủ Dashboard, Safe-to-Spend, Quick Entry, Trợ lý AI Gemini, Ngân sách, Báo cáo, Mục tiêu tiết kiệm, Định kỳ và Chia tiền VietQR.
 
 ---
 
-## 📁 Cấu Trúc Mã Nguồn Chuẩn
+## Kiểm Thử Tự Động & CI/CD
+
+Dự án tích hợp bộ kiểm thử tự động toàn diện (**24 test files / 359 test cases**) phủ đủ 13 Service Modules, Components, Backend Express API và 5 tầng E2E (`tests/e2e/`), tự động chạy qua GitHub Actions (`.github/workflows/ci.yml`):
+
+```bash
+# Kiểm tra tĩnh toàn bộ codebase (0 warnings, 0 errors)
+npm run lint
+
+# Chạy toàn bộ 359 bài test tự động (Unit + Integration + API + E2E Tier 1–5)
+npm test
+
+# Kiểm tra production build & code-splitting
+npm run build
+```
+
+---
+
+## Cấu Trúc Mã Nguồn
 
 ```text
 SpendWise/
-├── docs/                    # Tài liệu thuyết minh & báo cáo
-│   ├── use-cases/           # Mẫu đặc tả Use Case & bảng tra cứu 26 UC
-│   ├── diagrams/            # Nơi lưu trữ file vẽ sơ đồ draw.io & ảnh xuất
-│   ├── sprints/             # Kế hoạch chi tiết 2 Sprint & phân công (file Excel .xlsx)
-│   ├── git/                 # Quy trình nhánh Git & Review PR
-│   ├── architecture/        # Sơ đồ kiến trúc 3 tầng & ERD 8 bảng
-│   ├── AI_RULES.md          # Quy tắc viết code & glossary cho AI và nhóm
-│   ├── PROJECT_SPEC.md      # Đặc tả kỹ thuật 12 nhóm chức năng
-│   └── TASKS.md             # Bảng theo dõi tiến độ chi tiết (Backlog)
-├── public/                  # Tài nguyên tĩnh & cấu hình PWA (manifest.json, sw.js)
-├── server/                  # Phân hệ Backend REST API (Node.js/Express - port 5000)
-│   ├── routes/              # Các router API (Finance, AI Assistant)
-│   └── server.js            # Khởi chạy Express server bảo mật Gemini API
-├── supabase/                # Script khởi tạo DB (init_schema.sql) & Dữ liệu mẫu (seed_demo_data.sql)
-├── src/
-│   ├── assets/              # Hình ảnh minh họa & icon tĩnh
-│   ├── components/          # Giao diện dùng chung (common/, layout/, ai/)
-│   ├── context/             # Quản lý phiên đăng nhập (AuthContext.jsx)
-│   ├── hooks/               # Custom hooks mở rộng
-│   ├── lib/                 # Kết nối Supabase & Gemini API
-│   ├── pages/               # 13 màn hình giao diện chính
-│   ├── services/            # Tầng xử lý nghiệp vụ độc lập (13 services)
-│   └── utils/               # Tiện ích format tiền VNĐ, bỏ dấu tiếng Việt
-├── .env.example             # Mẫu cấu hình biến môi trường
-└── HUONG_DAN_LAM_VIEC.md    # Hướng dẫn nhận việc & phối hợp nhóm (BẮT BUỘC ĐỌC)
+├── .github/workflows/ci.yml # Pipeline CI tự động (Secret Check, Lint, Vitest, Build)
+├── docs/                    # Tài liệu đồ án: Use Cases, Diagrams, Architecture, Sprints & QA
+│   ├── qa/                  # Test Plan, 50 Test Cases (.xlsx/.md) & ảnh minh chứng
+│   ├── use-cases/           # Bảng tra cứu & đặc tả 26 Use Cases
+│   ├── architecture/        # Kiến trúc 3 tầng & ERD cơ sở dữ liệu
+│   └── git/                 # Quy trình nhánh Git & Review PR
+├── public/                  # Tài nguyên tĩnh & cấu hình PWA (manifest.json, sw.js, icons)
+├── server/                  # Backend REST API (Express 5 — cổng 5000)
+│   ├── lib/                 # env.js, supabaseClient.js, supabaseAdmin.js
+│   ├── middleware/          # authMiddleware.js (JWT + profile check), rateLimiter.js
+│   ├── routes/              # aiRoutes.js, quickEntryRoutes.js, financeRoutes.js
+│   └── __tests__/           # Kiểm thử Supertest cho Express API
+├── supabase/                # init_schema.sql, seed_demo_data.sql & thư mục migrations/
+├── tests/e2e/               # Bộ E2E 5 tầng (Tier 1–5: Feature, Boundaries, Cross-Feature, Scenarios, DOM & Adversarial)
+└── src/
+    ├── components/          # ai/, auth/, common/, layout/ (Sidebar, Navbar, BottomNav), notifications/, ui/
+    ├── context/             # AuthContext.jsx, ThemeContext.jsx
+    ├── lib/                 # supabaseClient.js, geminiClient.js
+    ├── pages/               # 17 màn hình/routes (Auth, Dashboard, Transactions, Wallets, Budgets, Reports, Goals, Recurring, Categories, BillSplitVietQR, Profile, SecuritySettings, 404)
+    ├── services/            # 13 Service Modules xử lý nghiệp vụ độc lập + unit tests
+    └── utils/               # formatCurrency.js (formatMoneyInput/parseMoneyInput), date.js, unaccent.js, authErrors.js, motionTokens.js
 ```
 
 ---
 
-## 📜 Tài Liệu Quan Trọng Cần Đọc
-* **[HUONG_DAN_LAM_VIEC.md](HUONG_DAN_LAM_VIEC.md)** – Cẩm nang bắt đầu và phối hợp làm việc nhóm
-* **[server/README.md](server/README.md)** – Hướng dẫn phân hệ Backend REST API & danh sách endpoint
-* **[docs/sprints/README.md](docs/sprints/README.md)** – Kế hoạch chi tiết 2 Sprint & bảng phân công công việc (file Excel)
-* **[docs/TASKS.md](docs/TASKS.md)** – Backlog phân công công việc chi tiết
-* **[docs/use-cases/TEMPLATE_USE_CASE.md](docs/use-cases/TEMPLATE_USE_CASE.md)** – Mẫu viết đặc tả Use Case
-* **[docs/use-cases/UC_INDEX_AND_ASSIGNMENT.md](docs/use-cases/UC_INDEX_AND_ASSIGNMENT.md)** – Bảng tra cứu 26 Use Cases chi tiết
-* **[docs/git/WORKFLOW.md](docs/git/WORKFLOW.md)** – Quy định nhánh Git và review Pull Request
-* **[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)** – Thuyết minh kiến trúc 3 tầng và mô hình ERD
-* **[docs/AI_RULES.md](docs/AI_RULES.md)** – Quy tắc viết code & bảng thuật ngữ chuẩn
-* **[docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md)** – Đặc tả kỹ thuật 12 nhóm chức năng
+## Tài Liệu Quan Trọng Trong Kho Mã Nguồn
+
+- **[HUONG_DAN_LAM_VIEC.md](HUONG_DAN_LAM_VIEC.md)** – Cẩm nang phối hợp nhóm & quy chuẩn nhánh Git
+- **[server/README.md](server/README.md)** – Đặc tả phân hệ Backend REST API & danh sách endpoints
+- **[docs/qa/TEST_PLAN_AND_TEST_CASES.md](docs/qa/TEST_PLAN_AND_TEST_CASES.md)** – Kế hoạch kiểm thử & 50 Test Cases (kèm file Excel tại `docs/qa/`)
+- **[docs/use-cases/UC_INDEX_AND_ASSIGNMENT.md](docs/use-cases/UC_INDEX_AND_ASSIGNMENT.md)** – Bảng tra cứu 26 Use Cases chi tiết
+- **[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)** – Thuyết minh kiến trúc 3 tầng & mô hình ERD
+- **[docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md)** – Đặc tả kỹ thuật 12 nhóm chức năng
 
 ---
 
-## 🔐 Checklist Cấu Hình Xác Thực (Supabase Dashboard & Google Cloud Console)
+## Checklist Cấu Hình Xác Thực (Supabase Dashboard & Google Cloud Console)
 
 ### 1. Chạy Migration cơ sở dữ liệu
 1. Mở **Supabase Dashboard → SQL Editor**.
@@ -149,40 +159,27 @@ SpendWise/
 - [ ] **Chính sách mật khẩu (Password Requirements)**:
   - Độ dài tối thiểu: `>= 8` ký tự.
   - Yêu cầu: Chữ hoa (`A-Z`), chữ thường (`a-z`), chữ số (`0-9`).
-  - Bật **Leaked Password Protection (Prevent use of leaked passwords)** nếu gói Supabase hiện tại hỗ trợ.
-- [ ] **Rate Limits (Auth → Rate Limits)**:
-  - Cấu hình giới hạn gửi email xác thực/khôi phục mật khẩu, số lần đăng nhập sai và xác thực token/OTP phù hợp lưu lượng thực tế.
-- [ ] **CAPTCHA Protection (Auth → Bot and Abuse Protection)**:
-  - Cân nhắc bật **Cloudflare Turnstile** hoặc **hCaptcha** cho luồng đăng ký (`/register`), đăng nhập (`/login`) và quên mật khẩu (`/forgot-password`) để chống spam/brute-force.
+  - Bật **Leaked Password Protection** nếu gói Supabase hiện tại hỗ trợ.
+- [ ] **Rate Limits (Auth → Rate Limits)**: Cấu hình giới hạn gửi email xác thực/khôi phục mật khẩu, số lần đăng nhập sai và xác thực token/OTP phù hợp lưu lượng thực tế.
+- [ ] **CAPTCHA Protection (Auth → Bot and Abuse Protection)**: Cân nhắc bật **Cloudflare Turnstile** hoặc **hCaptcha** cho luồng `/register`, `/login` và `/forgot-password`.
 - [ ] **Chính sách Identity Linking (Account Linking)**:
   - Bật **Enable manual linking** (trong Auth → Settings) để tính năng liên kết/hủy liên kết Google trong `/settings/security` hoạt động.
-  - Chính sách mặc định của Supabase Auth: tài khoản Email/Mật khẩu và tài khoản Google có **cùng địa chỉ email đã được xác thực** sẽ tự động gộp về cùng một `auth.users` (Automatic Identity Linking), tránh tạo trùng 2 tài khoản cho 1 email.
+  - Chính sách mặc định của Supabase Auth: tài khoản Email/Mật khẩu và tài khoản Google có cùng địa chỉ email đã xác thực sẽ tự động gộp về cùng một `auth.users` (Automatic Identity Linking).
 
 ### 4. Cấu hình Google OAuth (Google Cloud Console + Supabase)
 1. Truy cập **Google Cloud Console → APIs & Services → OAuth consent screen**:
    - Chọn **External**, điền tên ứng dụng (`SpendWise`), email hỗ trợ, Authorized domains.
    - Thêm scopes: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
 2. Vào **Credentials → Create Credentials → OAuth client ID** (loại **Web application**):
-   - **Authorized JavaScript origins**:
-     - `http://localhost:5173`
-     - `https://your-production-domain.com`
-   - **Authorized redirect URIs**:
-     - `https://<project-ref>.supabase.co/auth/v1/callback`
+   - **Authorized JavaScript origins**: `http://localhost:5173`, `https://your-production-domain.com`.
+   - **Authorized redirect URIs**: `https://<project-ref>.supabase.co/auth/v1/callback`.
 3. Sao chép **Client ID** và **Client Secret** dán vào **Supabase Dashboard → Authentication → Providers → Google** và bật **Enable Sign in with Google**.
 
 ### 5. Tùy biến Email Templates tiếng Việt (Auth → Email Templates)
-> Chú ý: Link trong template trỏ về đúng route frontend (`/auth/callback` hoặc `/reset-password`) qua biến `{{ .SiteURL }}` hoặc `{{ .RedirectTo }}` với `token_hash` (tương thích PKCE).
+> Link trong template trỏ về đúng route frontend (`/auth/callback` hoặc `/reset-password`) qua biến `{{ .SiteURL }}` hoặc `{{ .RedirectTo }}` với `token_hash` (tương thích PKCE).
 
-- **Confirm signup (Xác nhận đăng ký):**
-  - Subject: `[SpendWise] Xác nhận địa chỉ email của bạn`
-  - Link mẫu: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup`
-- **Reset password (Đặt lại mật khẩu):**
-  - Subject: `[SpendWise] Yêu cầu đặt lại mật khẩu`
-  - Link mẫu: `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`
-- **Change Email Address (Xác nhận đổi email):**
-  - Subject: `[SpendWise] Xác nhận thay đổi địa chỉ email`
-  - Link mẫu: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email_change`
+- **Confirm signup:** Subject `[SpendWise] Xác nhận địa chỉ email của bạn` · Link `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup`
+- **Reset password:** Subject `[SpendWise] Yêu cầu đặt lại mật khẩu` · Link `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`
+- **Change Email Address:** Subject `[SpendWise] Xác nhận thay đổi địa chỉ email` · Link `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email_change`
 
-> ⚠️ **Lưu ý Production về Email:** Dịch vụ gửi email built-in của Supabase có giới hạn rất thấp (chỉ phù hợp để dev/test). Trước khi đưa lên production, **bắt buộc cấu hình Custom SMTP** (Resend, Postmark, SendGrid, AWS SES...) ngay trong **Supabase Dashboard → Authentication → SMTP Settings** (không cần viết code gửi mail trong Express).
-
-
+> **Lưu ý Production về Email:** Dịch vụ gửi email built-in của Supabase có giới hạn rất thấp (chỉ phù hợp để dev/test). Trước khi đưa lên production, cấu hình Custom SMTP (Resend, Postmark, SendGrid, AWS SES...) trong **Supabase Dashboard → Authentication → SMTP Settings**.
