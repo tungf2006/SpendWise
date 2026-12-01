@@ -289,10 +289,10 @@ export const LoginPage = () => {
               size="md"
               onClick={() => handleDemoLogin()}
               disabled={isBusy}
-              className="w-full border-[var(--sw-accent-border)] bg-[var(--sw-accent-soft)] text-[var(--sw-accent)] hover:bg-[var(--sw-accent)] hover:text-[var(--sw-on-accent)]"
+              className="w-full px-3.5 text-xs sm:text-sm border-[var(--sw-accent-border)] bg-[var(--sw-accent-soft)] text-brand-700 dark:text-brand-300 hover:bg-[var(--sw-accent)] hover:text-white dark:hover:text-[#032219]"
             >
-              <Sparkles className="w-4 h-4 inline mr-1.5" />
-              <span>⚡ Đăng nhập 1-Click tài khoản Demo</span>
+              <Sparkles className="w-4 h-4 shrink-0 inline mr-1.5" />
+              <span>Đăng nhập 1-Click tài khoản Demo</span>
             </TactileButton>
             <p className="text-center text-[11px] text-[var(--sw-text-muted)]">
               Dùng sẵn tài khoản trải nghiệm{' '}

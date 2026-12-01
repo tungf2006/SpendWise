@@ -25,9 +25,11 @@ export const Navbar = ({
         ? location.pathname === '/'
         : location.pathname.startsWith(item.path)
     ) ||
-    (location.pathname.startsWith('/profile')
-      ? { label: 'Hồ sơ cá nhân' }
-      : { label: 'SpendWise' })
+    (location.pathname.startsWith('/settings/security')
+      ? { label: 'Bảo mật tài khoản' }
+      : location.pathname.startsWith('/profile')
+        ? { label: 'Hồ sơ cá nhân' }
+        : { label: 'SpendWise' })
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-[#F4F5F0]/85 dark:bg-[#090D11]/85 backdrop-blur-xl border-b border-[#0F1A17]/[0.07] dark:border-white/[0.07] transition-colors">

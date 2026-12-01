@@ -141,10 +141,11 @@ export const BillSplitVietQR = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="bill-total-amount" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Tổng tiền hóa đơn (VNĐ)
                 </label>
                 <input
+                  id="bill-total-amount"
                   type="text"
                   inputMode="numeric"
                   value={formatMoneyInput(totalAmount)}
@@ -159,10 +160,11 @@ export const BillSplitVietQR = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="bill-people-count" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Số người chia đều
                   </label>
                   <input
+                    id="bill-people-count"
                     type="number"
                     min="1"
                     max="50"
@@ -181,10 +183,11 @@ export const BillSplitVietQR = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="bill-tip-percent" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Phí dịch vụ / Tip (%)
                   </label>
                   <input
+                    id="bill-tip-percent"
                     type="number"
                     min="0"
                     max="50"

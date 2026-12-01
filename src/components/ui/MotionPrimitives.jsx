@@ -49,13 +49,13 @@ export function StaggerItem({ children, className = '' }) {
 
 const BUTTON_VARIANTS = {
   primary:
-    'bg-[var(--sw-accent)] hover:bg-[var(--sw-accent-hover)] text-[var(--sw-on-accent)] shadow-[var(--sw-shadow-card)]',
+    'bg-[var(--sw-accent)] hover:bg-[var(--sw-accent-hover)] text-white dark:text-[#032219] shadow-[var(--sw-shadow-card)]',
   secondary:
     'bg-[var(--sw-surface-l2)] hover:bg-[var(--sw-surface-l3)] text-[var(--sw-text-primary)] border border-[var(--sw-border-hairline)] hover:border-[var(--sw-border-strong)]',
   ghost:
     'bg-transparent hover:bg-[var(--sw-surface-l1)] text-[var(--sw-text-secondary)]',
   danger:
-    'bg-[var(--sw-danger-bg)] hover:bg-[var(--sw-danger-hover)] text-[var(--sw-on-danger)] shadow-[var(--sw-shadow-card)]',
+    'bg-[var(--sw-danger-bg)] hover:bg-[var(--sw-danger-hover)] text-white shadow-[var(--sw-shadow-card)]',
 }
 
 const BUTTON_SIZES = {

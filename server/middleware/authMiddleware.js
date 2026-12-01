@@ -120,11 +120,30 @@ async function verifyWithSupabaseAuth(token, payload) {
       return buildAuthError(401, 'INVALID_TOKEN', 'Không xác định được danh tính người dùng.')
     }
 
-    const { data: profile, error: profileError } = await userClient
+    let { data: profile, error: profileError } = await userClient
       .from('profiles')
       .select('id, email, full_name, role, status')
       .eq('id', userData.id)
       .maybeSingle()
+
+    // Tương thích ngược nếu DB chưa áp dụng migration 20261201_auth_profiles.sql (thiếu cột email/role/status)
+    const isMissingColumnError =
+      profileError &&
+      (profileError.code === '42703' ||
+        profileError.code === 'PGRST204' ||
+        /column .* does not exist/i.test(String(profileError.message || '')))
+
+    if (isMissingColumnError) {
+      const fallbackRes = await userClient
+        .from('profiles')
+        .select('id, full_name')
+        .eq('id', userData.id)
+        .maybeSingle()
+      profile = fallbackRes.data
+        ? { ...fallbackRes.data, email: userData.email || null, role: 'user', status: 'active' }
+        : { id: userData.id, full_name: null, email: userData.email || null, role: 'user', status: 'active' }
+      profileError = fallbackRes.error
+    }
 
     if (profileError) {
       verifiedTokenCache.delete(cacheKey)
