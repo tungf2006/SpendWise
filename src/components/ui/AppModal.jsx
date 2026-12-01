@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { X } from 'lucide-react'
@@ -150,7 +151,7 @@ export function AppModal({
       exit={reduced ? undefined : 'exit'}
       onClick={handleBackdropClick}
       className={[
-        'fixed inset-0 z-50 flex justify-center bg-[var(--sw-backdrop)] backdrop-blur-sm sw-backdrop',
+        'fixed inset-0 z-[100] flex justify-center bg-[var(--sw-backdrop)] backdrop-blur-sm sw-backdrop',
         isSheet ? 'items-end sm:items-center sm:p-4' : 'items-center p-4',
       ].join(' ')}
     >
@@ -184,14 +185,14 @@ export function AppModal({
               ? 'rounded-t-[calc(2rem-0.375rem)] sm:rounded-[calc(2rem-0.375rem)]'
               : 'rounded-[calc(2rem-0.375rem)]',
             'bg-[var(--sw-surface-l2)] border border-[var(--sw-border-hairline)] [box-shadow:var(--sw-rim-top)]',
-            'max-h-[90dvh] overflow-y-auto',
+            'flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[88dvh] overflow-hidden',
             innerClassName,
           ]
             .filter(Boolean)
             .join(' ')}
         >
           {title || showCloseButton || headerExtra ? (
-            <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-4 border-b border-[var(--sw-border-hairline)]">
+            <div className="shrink-0 flex items-start justify-between gap-3 px-6 pt-5 pb-4 border-b border-[var(--sw-border-hairline)]">
               <div className="min-w-0 flex-1">
                 {title ? (
                   <h3
@@ -222,15 +223,22 @@ export function AppModal({
             </div>
           ) : null}
 
-          <div className="p-6">{children}</div>
+          <div className="p-6 overflow-y-auto flex-1 min-h-0">{children}</div>
         </div>
       </m.div>
     </m.div>
   ) : null
 
-  if (jsdomMode) {
+  const canUsePortal =
+    !jsdomMode &&
+    typeof window !== 'undefined' &&
+    typeof document !== 'undefined' &&
+    document.body?.nodeType === 1 &&
+    typeof document.body.appendChild === 'function'
+
+  if (!canUsePortal) {
     return modalMarkup
   }
 
-  return <AnimatePresence>{modalMarkup}</AnimatePresence>
+  return createPortal(<AnimatePresence>{modalMarkup}</AnimatePresence>, document.body)
 }
