@@ -1,7 +1,21 @@
 import React, { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { signIn } from '@/services/authService'
-import { Mail, Lock, ArrowRight, Loader2, AlertCircle, Sparkles } from 'lucide-react'
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { signIn, signInWithGoogle, resendConfirmationEmail } from '@/services/authService'
+import { mapAuthError } from '@/utils/authErrors'
+import { getSafeRedirectPath } from '@/utils/redirectUtils'
+import { SurfaceCard } from '@/components/ui/SurfaceCard'
+import { FormField, TextInput } from '@/components/ui/FormControls'
+import { PageTransition, TactileButton } from '@/components/ui/MotionPrimitives'
+import { PasswordInput } from '@/components/auth/PasswordInput'
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
+import {
+  Mail,
+  ArrowRight,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+  Sparkles,
+} from 'lucide-react'
 
 /**
  * Trang Đăng nhập (LoginPage)
@@ -11,43 +25,89 @@ export const LoginPage = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [oauthLoading, setOauthLoading] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [showResendHint, setShowResendHint] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  const [infoMsg, setInfoMsg] = useState('')
 
   const navigate = useNavigate()
   const location = useLocation()
-  const from = location.state?.from
+  const [searchParams] = useSearchParams()
 
-  const redirectPath = from
+  const from = location.state?.from
+  const fromPath = from
     ? `${from.pathname || '/'}${from.search || ''}${from.hash || ''}`
     : '/'
+  const redirectPath = getSafeRedirectPath(
+    searchParams.get('redirect') || fromPath,
+    '/'
+  )
+
+  const resetSuccess = searchParams.get('reset') === 'success'
+  const disabledReason = searchParams.get('reason') === 'disabled'
+  const isBusy = loading || oauthLoading
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!email || !password) {
-      setErrorMsg('Vui lòng điền đầy đủ email và mật khẩu')
+    if (!email.trim() || !password) {
+      setErrorMsg('Vui lòng điền đầy đủ email và mật khẩu.')
       return
     }
 
     setLoading(true)
     setErrorMsg('')
+    setInfoMsg('')
+    setShowResendHint(false)
 
     try {
-      const { data, error } = await signIn(email, password)
+      const { data, error } = await signIn(email.trim(), password)
       if (error) throw error
 
       if (data?.user) {
         navigate(redirectPath, { replace: true })
       }
     } catch (err) {
-      if (err.code === 'email_not_confirmed') {
-        setErrorMsg('Email này chưa được xác thực. Vui lòng kiểm tra hộp thư hoặc tắt "Confirm email" trong Supabase.')
-      } else if (err.code === 'invalid_credentials') {
-        setErrorMsg('Email hoặc mật khẩu không chính xác.')
-      } else {
-        setErrorMsg(err.message || 'Email hoặc mật khẩu không chính xác.')
+      const code = typeof err?.code === 'string' ? err.code.toLowerCase() : ''
+      const msg = typeof err?.message === 'string' ? err.message.toLowerCase() : ''
+      if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+        setShowResendHint(true)
       }
+      setErrorMsg(mapAuthError(err, 'login'))
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleGoogleLogin = async () => {
+    setOauthLoading(true)
+    setErrorMsg('')
+    setInfoMsg('')
+
+    try {
+      const { error } = await signInWithGoogle(redirectPath)
+      if (error) throw error
+    } catch (err) {
+      setErrorMsg(mapAuthError(err, 'oauth'))
+      setOauthLoading(false)
+    }
+  }
+
+  const handleResendConfirmation = async () => {
+    if (!email.trim() || resending) return
+    setResending(true)
+    setErrorMsg('')
+    setInfoMsg('')
+
+    try {
+      const { error } = await resendConfirmationEmail(email.trim())
+      if (error) throw error
+      setInfoMsg('Đã gửi lại email xác thực. Vui lòng kiểm tra hộp thư đến hoặc thư rác.')
+      setShowResendHint(false)
+    } catch (err) {
+      setErrorMsg(mapAuthError(err, 'register'))
+    } finally {
+      setResending(false)
     }
   }
 
@@ -62,10 +122,11 @@ export const LoginPage = () => {
     setPassword(demoPass)
     setLoading(true)
     setErrorMsg('')
+    setInfoMsg('')
+    setShowResendHint(false)
 
     try {
       const { data, error } = await signIn(demoEmail, demoPass)
-
       if (error) throw error
 
       if (data?.user) {
@@ -74,151 +135,184 @@ export const LoginPage = () => {
         setErrorMsg('Không thể đăng nhập tài khoản demo.')
       }
     } catch (error) {
-      if (error.code === 'email_not_confirmed') {
-        setErrorMsg('Tài khoản demo chưa được xác thực email.')
-      } else if (error.code === 'invalid_credentials') {
-        setErrorMsg('Email hoặc mật khẩu của tài khoản demo không chính xác.')
-      } else {
-        setErrorMsg(error.message || 'Không thể đăng nhập tài khoản demo.')
-      }
+      setErrorMsg(mapAuthError(error, 'login'))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="w-12 h-12 mx-auto rounded-full bg-slate-900 dark:bg-brand-600 text-white flex items-center justify-center shadow-lg ring-4 ring-slate-100 dark:ring-slate-800 mb-3">
-          <span className="font-display font-black text-sm tracking-tighter text-transparent bg-clip-text bg-gradient-to-tr from-brand-200 to-emerald-300">
-            SW
-          </span>
+    <PageTransition className="min-h-[100dvh] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans overflow-x-clip">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-4">
+        <div className="w-12 h-12 mx-auto rounded-full bg-[var(--sw-accent)] text-[var(--sw-on-accent)] flex items-center justify-center shadow-[var(--sw-shadow-elevated)] ring-4 ring-[var(--sw-accent-soft)] mb-3">
+          <span className="font-heading font-black text-sm tracking-tighter">SW</span>
         </div>
-        <h2 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-slate-900">
-          Đăng nhập vào Spend<span className="text-brand-600 dark:text-brand-500">Wise</span>
-        </h2>
-        <p className="mt-1 text-xs sm:text-sm text-slate-500">
-          Hệ thống quản lý chi tiêu cá nhân thông minh chuẩn Apple
+        <h1 className="font-heading font-black text-2xl sm:text-3xl tracking-tight text-[var(--sw-text-primary)]">
+          Đăng nhập vào Spend<span className="text-[var(--sw-accent)]">Wise</span>
+        </h1>
+        <p className="mt-1.5 text-xs sm:text-sm text-[var(--sw-text-muted)]">
+          Hệ thống quản lý chi tiêu cá nhân thông minh &amp; tinh gọn
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        {/* Card thiết kế Double-Bezel */}
-        <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-xl ring-1 ring-slate-900/5 dark:ring-white/10 backdrop-blur-xl">
-          <div className="rounded-[calc(2rem-0.5rem)] bg-white p-6 sm:p-8 border border-slate-100 shadow-sm">
-            
-            {errorMsg && (
-              <div className="mb-5 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/60 flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-xs">
+        <SurfaceCard variant="bezel" className="rounded-[2rem] dark:ring-white/10" innerClassName="p-6 sm:p-8">
+          {resetSuccess && !errorMsg ? (
+            <div
+              role="status"
+              className="mb-5 p-3.5 rounded-2xl bg-[var(--sw-income-bg)] border border-[var(--sw-accent-border)] flex items-start gap-2.5 text-[var(--sw-income)] text-xs"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.</span>
+            </div>
+          ) : null}
+
+          {disabledReason && !errorMsg ? (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-2xl bg-[var(--sw-expense-bg)] border border-[var(--sw-border-hairline)] flex items-start gap-2.5 text-[var(--sw-expense)] text-xs"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.</span>
+            </div>
+          ) : null}
+
+          {infoMsg ? (
+            <div
+              role="status"
+              className="mb-5 p-3.5 rounded-2xl bg-[var(--sw-income-bg)] border border-[var(--sw-accent-border)] flex items-start gap-2.5 text-[var(--sw-income)] text-xs"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{infoMsg}</span>
+            </div>
+          ) : null}
+
+          {errorMsg ? (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-2xl bg-[var(--sw-expense-bg)] border border-[var(--sw-border-hairline)] space-y-2 text-[var(--sw-expense)] text-xs"
+            >
+              <div className="flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Địa chỉ Email
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ban@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-full text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Mật khẩu
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-full text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="text-right">
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
-                >
-                  Quên mật khẩu?
-                </Link>
-              </div>
-              
-              <div className="pt-2">
+              {showResendHint && email.trim() ? (
                 <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full group py-3 px-5 rounded-full bg-slate-900 dark:bg-brand-600 text-white font-medium text-xs sm:text-sm flex items-center justify-between shadow-soft-md hover:bg-slate-800 dark:hover:bg-brand-500 active:scale-[0.98] transition-all duration-300 disabled:opacity-60 cursor-pointer"
+                  type="button"
+                  onClick={handleResendConfirmation}
+                  disabled={resending}
+                  className="ml-6 font-semibold underline hover:opacity-80 disabled:opacity-50"
                 >
-                  <span className="font-semibold">
-                    {loading ? 'Đang xác thực...' : 'Đăng nhập ngay'}
-                  </span>
-                  <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center transition-transform group-hover:translate-x-0.5">
-                    {loading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-                    ) : (
-                      <ArrowRight className="w-3.5 h-3.5 text-white" />
-                    )}
-                  </div>
+                  {resending ? 'Đang gửi lại email xác thực...' : 'Gửi lại email xác thực ngay'}
                 </button>
-              </div>
-            </form>
-            {/* Phân cách Hoặc Trải nghiệm nhanh */}
-            <div className="relative my-5">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200/80 dark:border-slate-700" />
-              </div>
-              <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-                <span className="bg-white dark:bg-[#111827] px-3 text-slate-400 font-semibold">
-                  Hoặc trải nghiệm nhanh
-                </span>
-              </div>
+              ) : null}
             </div>
+          ) : null}
 
-            {/* Nút 1-Click Demo */}
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => handleDemoLogin()}
-                disabled={loading}
-                className="w-full group py-2.5 px-4 rounded-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
+          <form onSubmit={handleSubmit} className="space-y-2" noValidate>
+            <FormField id="login-email" label="Địa chỉ Email" required>
+              <TextInput
+                id="login-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ban@example.com"
+                disabled={isBusy}
+                leftIcon={<Mail className="w-4 h-4" />}
+              />
+            </FormField>
+
+            <FormField id="login-password" label="Mật khẩu" required>
+              <PasswordInput
+                id="login-password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                disabled={isBusy}
+              />
+            </FormField>
+
+            <div className="text-right pb-2">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-[var(--sw-accent)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]"
               >
-                <Sparkles className="w-4 h-4 text-emerald-200 animate-pulse" />
-                <span>⚡ Đăng nhập 1-Click tài khoản Demo</span>
-              </button>
-              <p className="text-center text-[11px] text-slate-400">
-                Dùng sẵn tài khoản trải nghiệm <span className="font-medium text-slate-500 dark:text-slate-300">demo@spendwise.vn</span>
-              </p>
-            </div>
-            <div className="mt-6 text-center text-xs text-slate-500">
-              Chưa có tài khoản SpendWise?{' '}
-              <Link to="/register" className="font-semibold text-brand-600 dark:text-brand-500 hover:text-brand-700 dark:hover:text-brand-400 hover:underline">
-                Đăng ký tài khoản mới
+                Quên mật khẩu?
               </Link>
             </div>
 
+            <TactileButton
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={loading}
+              disabled={isBusy}
+              className="w-full justify-between"
+              trailingIcon={
+                loading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ArrowRight className="w-3.5 h-3.5" />
+                )
+              }
+            >
+              {loading ? 'Đang xác thực...' : 'Đăng nhập ngay'}
+            </TactileButton>
+          </form>
+
+          {/* Phân cách Hoặc */}
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[var(--sw-border-hairline)]" />
+            </div>
+            <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+              <span className="bg-[var(--sw-surface-l2)] px-3 text-[var(--sw-text-muted)] font-semibold">
+                Hoặc tiếp tục với
+              </span>
+            </div>
           </div>
-        </div>
+
+          <div className="space-y-3">
+            <GoogleSignInButton
+              onClick={handleGoogleLogin}
+              loading={oauthLoading}
+              disabled={isBusy}
+            />
+
+            <TactileButton
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => handleDemoLogin()}
+              disabled={isBusy}
+              className="w-full border-[var(--sw-accent-border)] bg-[var(--sw-accent-soft)] text-[var(--sw-accent)] hover:bg-[var(--sw-accent)] hover:text-[var(--sw-on-accent)]"
+            >
+              <Sparkles className="w-4 h-4 inline mr-1.5" />
+              <span>⚡ Đăng nhập 1-Click tài khoản Demo</span>
+            </TactileButton>
+            <p className="text-center text-[11px] text-[var(--sw-text-muted)]">
+              Dùng sẵn tài khoản trải nghiệm{' '}
+              <span className="font-medium text-[var(--sw-text-secondary)]">demo@spendwise.vn</span>
+            </p>
+          </div>
+
+          <div className="mt-6 text-center text-xs text-[var(--sw-text-muted)]">
+            Chưa có tài khoản SpendWise?{' '}
+            <Link
+              to="/register"
+              className="font-semibold text-[var(--sw-accent)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]"
+            >
+              Đăng ký tài khoản mới
+            </Link>
+          </div>
+        </SurfaceCard>
       </div>
-    </div>
+    </PageTransition>
   )
 }
+
 export default LoginPage

@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { requireAuth } from '../middleware/authMiddleware.js'
 
 const router = Router()
 
@@ -29,9 +30,9 @@ function validateSafeToSpendBody(input) {
 
 /**
  * POST /api/finance/safe-to-spend
- * Tính toán chỉ số Safe-to-spend trên Server (UC20)
+ * Tính toán chỉ số Safe-to-spend trên Server (UC20) — Bắt buộc xác thực JWT
  */
-router.post('/safe-to-spend', (req, res) => {
+router.post('/safe-to-spend', requireAuth, (req, res) => {
   try {
     const errors = validateSafeToSpendBody(req.body)
     if (errors.length > 0) {
@@ -57,13 +58,17 @@ router.post('/safe-to-spend', (req, res) => {
       }
     })
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message })
+    return res.status(500).json({
+      success: false,
+      message: 'Lỗi máy chủ khi tính Safe-to-spend.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    })
   }
 })
 
 /**
  * GET /api/finance/health
- * Kiểm tra trạng thái hoạt động của Backend
+ * Kiểm tra trạng thái hoạt động của Backend (Công khai, không lộ thông tin nhạy cảm)
  */
 router.get('/health', (_req, res) => {
   res.status(200).json({

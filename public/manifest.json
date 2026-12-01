@@ -3,9 +3,10 @@
   "short_name": "SpendWise",
   "description": "Hệ thống quản lý chi tiêu cá nhân thông minh chuẩn Apple",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#0B0F19",
+  "theme_color": "#0B0F19",
   "orientation": "portrait-primary",
   "icons": [
     {

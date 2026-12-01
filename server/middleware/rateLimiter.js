@@ -1,81 +1,71 @@
-const stores = new Set()
+import { rateLimit, MemoryStore, ipKeyGenerator } from 'express-rate-limit'
 
-function getClientKey(req, keyPrefix) {
-  const identity = req.user?.id || req.ip || req.socket?.remoteAddress || 'anonymous'
-  return `${keyPrefix}:${identity}`
+const stores = []
+
+function createTrackedStore() {
+  const store = new MemoryStore()
+  stores.push(store)
+  return store
 }
 
-/**
- * Tạo middleware giới hạn tần suất yêu cầu (Fixed Window Rate Limiter) trên Express.
- * Thiết lập đầy đủ các header X-RateLimit-* và Retry-After khi vượt ngưỡng.
- */
-export function createRateLimiter({
-  windowMs = 15 * 60 * 1000,
-  max = 100,
-  keyPrefix = 'api',
-  message = 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.'
-} = {}) {
-  const hits = new Map()
-  stores.add(hits)
-
-  return function rateLimiterMiddleware(req, res, next) {
-    const now = Date.now()
-    const key = getClientKey(req, keyPrefix)
-
-    // Dọn dẹp các bucket đã hết hạn khi kích thước map tăng cao
-    if (hits.size > 1000) {
-      for (const [entryKey, entry] of hits.entries()) {
-        if (entry.resetAt <= now) {
-          hits.delete(entryKey)
-        }
-      }
-    }
-
-    let record = hits.get(key)
-    if (!record || record.resetAt <= now) {
-      record = { count: 0, resetAt: now + windowMs }
-      hits.set(key, record)
-    }
-
-    record.count += 1
-    const remaining = Math.max(0, max - record.count)
-    const resetEpochSeconds = Math.ceil(record.resetAt / 1000)
-
-    res.setHeader('X-RateLimit-Limit', String(max))
-    res.setHeader('X-RateLimit-Remaining', String(remaining))
-    res.setHeader('X-RateLimit-Reset', String(resetEpochSeconds))
-
-    if (record.count > max) {
-      const retryAfterSeconds = Math.max(1, Math.ceil((record.resetAt - now) / 1000))
-      res.setHeader('Retry-After', String(retryAfterSeconds))
-      return res.status(429).json({
-        success: false,
-        message,
-        retryAfterSeconds
-      })
-    }
-
-    return next()
+function buildRateLimitHandler(message) {
+  return (_req, res, _next, options) => {
+    const retryAfterSeconds = Math.max(1, Math.ceil((options.windowMs || 60000) / 1000))
+    res.setHeader('Retry-After', String(retryAfterSeconds))
+    return res.status(options.statusCode || 429).json({
+      success: false,
+      code: 'RATE_LIMITED',
+      message,
+      retryAfterSeconds
+    })
   }
 }
 
-export const apiRateLimiter = createRateLimiter({
+export const apiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: Number(process.env.API_RATE_LIMIT_MAX || 100),
-  keyPrefix: 'global',
-  message: 'Hệ thống nhận quá nhiều yêu cầu từ thiết bị của bạn. Vui lòng thử lại sau ít phút.'
+  limit: Number(process.env.API_RATE_LIMIT_MAX || 100),
+  standardHeaders: 'draft-7',
+  legacyHeaders: true,
+  store: createTrackedStore(),
+  keyGenerator: (req) => `global:${ipKeyGenerator(req.ip || '127.0.0.1')}`,
+  handler: buildRateLimitHandler(
+    'Hệ thống nhận quá nhiều yêu cầu từ thiết bị của bạn. Vui lòng thử lại sau ít phút.'
+  )
 })
 
-export const aiChatRateLimiter = createRateLimiter({
+/**
+ * Giới hạn theo IP cho API Gemini (chống spam nhiều tài khoản từ cùng một IP).
+ */
+export const aiIpRateLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: Number(process.env.AI_RATE_LIMIT_MAX || 20),
-  keyPrefix: 'ai-chat',
-  message: 'Bạn đã hỏi Trợ lý AI quá nhanh. Vui lòng đợi 1 phút rồi thử lại.'
+  limit: Number(process.env.AI_IP_RATE_LIMIT_MAX || 30),
+  standardHeaders: 'draft-7',
+  legacyHeaders: true,
+  store: createTrackedStore(),
+  keyGenerator: (req) => `ai-ip:${ipKeyGenerator(req.ip || '127.0.0.1')}`,
+  handler: buildRateLimitHandler(
+    'Địa chỉ mạng của bạn đang gửi quá nhiều yêu cầu Trợ lý AI. Vui lòng đợi 1 phút rồi thử lại.'
+  )
 })
 
-/** Xóa bộ đếm Rate Limit (chủ yếu phục vụ kiểm thử đơn vị / tích hợp). */
+/**
+ * Giới hạn theo từng user đã xác thực cho API Gemini (chống đốt quota).
+ */
+export const aiUserRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: Number(process.env.AI_RATE_LIMIT_MAX || 20),
+  standardHeaders: 'draft-7',
+  legacyHeaders: true,
+  store: createTrackedStore(),
+  keyGenerator: (req) => `ai-user:${req.user?.id || ipKeyGenerator(req.ip || '127.0.0.1')}`,
+  handler: buildRateLimitHandler(
+    'Bạn đã hỏi Trợ lý AI quá nhanh. Vui lòng đợi 1 phút rồi thử lại.'
+  )
+})
+
+/** Xóa bộ đếm Rate Limit (phục vụ kiểm thử đơn vị / tích hợp). */
 export function resetRateLimiters() {
   for (const store of stores) {
-    store.clear()
+    store.resetAll()
   }
 }

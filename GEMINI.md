@@ -66,8 +66,12 @@
   2. `Service Layer` (`src/services/`): Xử lý logic thuần túy độc lập với UI.
   3. `Data Layer`: Supabase (PostgreSQL 15 + Row Level Security trên 100% các bảng).
 - **Biến môi trường:**
-  - `.env` (Frontend): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL` (mặc định `http://localhost:5000`). **Tuyệt đối không** khai báo `VITE_GEMINI_API_KEY` ở `.env` Client.
-  - `server/.env` (Backend Express): `PORT`, `CORS_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` (mặc định `gemini-2.5-flash`), `GEMINI_FALLBACK_MODEL` (`gemini-3.8-flash`), `GEMINI_TIMEOUT_MS` (`6000`), sử dụng SDK chính chủ `@google/genai` (`apiVersion: 'v1beta'`, hỗ trợ cả key `AIza...` và `AQ....`).
+  - `.env` (Frontend): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SITE_URL`, `VITE_API_BASE_URL` (mặc định `http://localhost:5000`). **Tuyệt đối không** khai báo `VITE_GEMINI_API_KEY` ở `.env` Client.
+  - `server/.env` (Backend Express): `PORT`, `CLIENT_ORIGIN` (hoặc `CORS_ORIGIN`), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` (mặc định `gemini-2.5-flash`), `GEMINI_FALLBACK_MODEL` (`gemini-3.8-flash`), `GEMINI_TIMEOUT_MS` (`6000`), sử dụng SDK chính chủ `@google/genai` (`apiVersion: 'v1beta'`, hỗ trợ cả key `AIza...` và `AQ....`).
+- **Xác thực & Bảo mật (Auth & RLS Hardening):**
+  - Supabase Auth PKCE (`flowType: 'pkce'`, `detectSessionInUrl: true`), hỗ trợ Email/Mật khẩu + Google OAuth + Identity Linking (`/auth/callback`, `/settings/security`), route guards `ProtectedRoute` (`?redirect=`) & `GuestRoute`.
+  - Backend Express 5: `helmet`, CORS từ `CLIENT_ORIGIN`, `express-rate-limit` theo cả user và IP cho `/api/ai`, bắt buộc `requireAuth` (kiểm tra JWT + `profiles.status = 'active'`) trên `/api/ai`, `/api/quick-entry`, `/api/finance/safe-to-spend`, kèm per-request `req.supabase` (chịu RLS) và tách riêng `server/lib/supabaseAdmin.js` cho `service_role`.
+  - Migration `supabase/migrations/20261201_auth_profiles.sql`: mở rộng `profiles` (`email`, `role`, `status`), trigger `updated_at`, nâng cấp `handle_new_user()` hỗ trợ Google metadata, backfill user cũ, khóa column-level privilege trên `profiles`, chuẩn hóa RLS `TO authenticated` + `(SELECT auth.uid())` + index `user_id` trên toàn bộ bảng, và bổ sung `public.auth_events`.
 - **Kiểm thử tự động, QA & CI/CD:**
   - Bộ test Vitest + Supertest + jsdom (`npm test`, `vite.config.js` -> `test`) phủ đủ toàn bộ 13 Service Modules, Components, Context, Backend API (`server/__tests__/api.test.js`) và bộ E2E/Tier 5 (`tests/e2e/`, cấu hình riêng `tests/e2e/vitest.config.js`).
   - Bộ hồ sơ QA nộp đồ án tại `docs/qa/`: [TEST_PLAN_AND_TEST_CASES.md](docs/qa/TEST_PLAN_AND_TEST_CASES.md), [SpendWise_Test_Plan_va_50_TestCases.xlsx](docs/qa/SpendWise_Test_Plan_va_50_TestCases.xlsx) (Test Plan + 50 Test Cases phủ 26 Use Cases + RLS `QA-02` + PWA/UI + cột Evidence + Ma trận truy vết tự động) và bộ 14 ảnh chụp minh chứng thực tế tại `docs/qa/evidence/` (`EVID_01`–`EVID_14`).
@@ -145,10 +149,18 @@ BẮT BUỘC dùng thống nhất khi đặt tên code và hiển thị giao di�
 ---
 
 ## 8. QUY CHUẨN THIẾT KẾ UI/UX (Awwwards / Apple-tier)
-- **Typography:** `Plus Jakarta Sans` (Nội dung) + `Outfit` (Số tiền & Tiêu đề).
-- **Cấu trúc thẻ Double-Bezel:** Vỏ ngoài bo tròn lớn `rounded-[2rem]` + Lõi trong bo đồng tâm `rounded-[calc(2rem-0.375rem)]`.
-- **Navigation:** Floating Island Navbar trên Desktop + Floating Dock ở đáy màn hình Mobile.
-- **Nút bấm:** Pill-shaped `rounded-full` với Button-in-Button trailing icon.
+- **Typography:** `Plus Jakarta Sans` (Nội dung) + `Outfit` (Số tiền & Tiêu đề, kèm `.font-money` với `tabular-nums`).
+- **Hệ thống Bề mặt 4 tầng & Màu sắc (`--sw-*` trong `src/index.css`):**
+  - *Light Mode (Crisp Alabaster & Deep Pine):* Nền L0 `#F8FAFC` kết hợp `.sw-ambient-bg` radial glow nhẹ, L1 `#F1F5F9`, L2/L3 `#FFFFFF`, Accent `#047857`.
+  - *Dark Mode (Layered Obsidian Slate & Jade Mint):* Nền L0 `#0B0F19` + ambient radial glow + `.sw-noise-overlay`, L1 `#111827`, L2 `#161F30`, L3 `#1E293B` kèm top rim lighting (`--sw-rim-top`), Accent `#10B981`. Tuyệt đối không dùng đen phẳng `#000000` hay dark-slab cố định trên Light Mode.
+- **Cấu trúc thẻ Double-Bezel & UI Primitives (`src/components/ui/`):**
+  - `SurfaceCard` (`bezel`, `hero`, `elevated`, `inset`), `AppModal` (`bezel` & `sheet` với `AnimatePresence` + focus trap), `FormControls` (`FormField`, `TextInput`, `SelectField`/`CustomSelect`), `SkeletonCard` (`.sw-shimmer` GPU), `EmptyState`.
+  - Biểu đồ Chart.js đồng bộ Light/Dark qua `src/utils/chartTheme.js` (`applyDoughnutDatasetTheme`, `getDoughnutThemeOptions`, `getBarThemeOptions`).
+- **Hệ thống Chuyển động (`motion` v14 + `src/utils/motionTokens.js`):**
+  - Toàn app bọc `<MotionConfig reducedMotion="user">` và `<LazyMotion features={domMax} strict>` tại `src/App.jsx`; mọi component dùng `* as m from 'motion/react-m'`.
+  - Primitives tại `src/components/ui/MotionPrimitives.jsx`: `PageTransition`, `StaggerList`, `StaggerItem`, `TactileButton`, `AnimatedCounter`, `AnimatedProgressBar` (GPU `scaleX`), `SegmentedPill` (`layoutId`).
+- **Navigation:** Floating Island Navbar (`layoutId="desktop-nav-pill"`) trên Desktop + Floating Dock `BottomNav` (`layoutId="mobile-nav-pill"`) ở đáy màn hình Mobile kèm sheet `"Tất cả chức năng"`.
+- **Nút bấm:** Pill-shaped `rounded-full` với Button-in-Button trailing icon, touch target `>= 44px` trên mobile và `focus-visible` ring đầy đủ.
 
 ---
 

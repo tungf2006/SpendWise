@@ -1,7 +1,7 @@
-// Service Worker cho SpendWise PWA (Network-First cho HTML/Navigation, bỏ qua API và cross-origin)
+// Service Worker cho SpendWise PWA (Network-First cho HTML/Navigation, bỏ qua API, Auth & cross-origin)
 // Phụ trách: TV2 (Hồ Nguyên Văn)
 
-const CACHE_NAME = 'spendwise-v3'
+const CACHE_NAME = 'spendwise-v4'
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -49,9 +49,12 @@ self.addEventListener('fetch', (event) => {
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return
 
-  // Bỏ qua các API backend, Supabase, Gemini và mọi request cross-origin (VietQR, Google Fonts, ...)
+  // Bỏ qua tuyệt đối các endpoint xác thực Supabase, route callback/reset, backend API và cross-origin
   if (
     url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/auth/v1/') ||
+    url.pathname.startsWith('/auth/callback') ||
+    url.pathname.startsWith('/reset-password') ||
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('generativelanguage.googleapis.com') ||
     url.origin !== self.location.origin

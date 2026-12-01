@@ -117,3 +117,72 @@ SpendWise/
 * **[docs/AI_RULES.md](docs/AI_RULES.md)** – Quy tắc viết code & bảng thuật ngữ chuẩn
 * **[docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md)** – Đặc tả kỹ thuật 12 nhóm chức năng
 
+---
+
+## 🔐 Checklist Cấu Hình Xác Thực (Supabase Dashboard & Google Cloud Console)
+
+### 1. Chạy Migration cơ sở dữ liệu
+1. Mở **Supabase Dashboard → SQL Editor**.
+2. Chạy lần lượt các file migration trong `supabase/migrations/` (nếu mới khởi tạo từ đầu, chạy `supabase/init_schema.sql` trước rồi chạy tiếp các file migration):
+   - `supabase/migrations/20261115_p0_rpc_and_schema_fixes.sql`
+   - `supabase/migrations/20261126_p1_atomic_txns_and_notification_fix.sql`
+   - `supabase/migrations/20261201_auth_profiles.sql`
+3. Chạy các câu lệnh SQL kiểm tra ở cuối file `supabase/migrations/20261201_auth_profiles.sql` để xác nhận: `tables_without_rls = 0`, toàn bộ policy dùng `TO authenticated` và `(SELECT auth.uid())`, cột `role` / `status` không thể bị sửa từ phía client.
+
+### 2. URL Configuration (Supabase Auth → URL Configuration)
+- **Site URL:**
+  - Môi trường dev: `http://localhost:5173`
+  - Môi trường production: `https://your-production-domain.com`
+- **Redirect URLs (Allow List — KHÔNG dùng wildcard rộng `*` ở production):**
+  - Dev:
+    - `http://localhost:5173/auth/callback`
+    - `http://localhost:5173/reset-password`
+    - `http://127.0.0.1:5173/auth/callback`
+    - `http://127.0.0.1:5173/reset-password`
+  - Production:
+    - `https://your-production-domain.com/auth/callback`
+    - `https://your-production-domain.com/reset-password`
+
+### 3. Sign In / Providers & Chính sách bảo mật (Auth → Providers / Sign In & Security)
+- [ ] **Bật "Confirm email"**: Yêu cầu xác thực email trước khi đăng nhập bằng Email/Mật khẩu.
+- [ ] **Thời gian hết hạn Email OTP / Link**: Đặt `Email OTP Expiration` khoảng `3600` giây (1 giờ) hoặc `900`–`1800` giây cho bảo mật cao hơn.
+- [ ] **Chính sách mật khẩu (Password Requirements)**:
+  - Độ dài tối thiểu: `>= 8` ký tự.
+  - Yêu cầu: Chữ hoa (`A-Z`), chữ thường (`a-z`), chữ số (`0-9`).
+  - Bật **Leaked Password Protection (Prevent use of leaked passwords)** nếu gói Supabase hiện tại hỗ trợ.
+- [ ] **Rate Limits (Auth → Rate Limits)**:
+  - Cấu hình giới hạn gửi email xác thực/khôi phục mật khẩu, số lần đăng nhập sai và xác thực token/OTP phù hợp lưu lượng thực tế.
+- [ ] **CAPTCHA Protection (Auth → Bot and Abuse Protection)**:
+  - Cân nhắc bật **Cloudflare Turnstile** hoặc **hCaptcha** cho luồng đăng ký (`/register`), đăng nhập (`/login`) và quên mật khẩu (`/forgot-password`) để chống spam/brute-force.
+- [ ] **Chính sách Identity Linking (Account Linking)**:
+  - Bật **Enable manual linking** (trong Auth → Settings) để tính năng liên kết/hủy liên kết Google trong `/settings/security` hoạt động.
+  - Chính sách mặc định của Supabase Auth: tài khoản Email/Mật khẩu và tài khoản Google có **cùng địa chỉ email đã được xác thực** sẽ tự động gộp về cùng một `auth.users` (Automatic Identity Linking), tránh tạo trùng 2 tài khoản cho 1 email.
+
+### 4. Cấu hình Google OAuth (Google Cloud Console + Supabase)
+1. Truy cập **Google Cloud Console → APIs & Services → OAuth consent screen**:
+   - Chọn **External**, điền tên ứng dụng (`SpendWise`), email hỗ trợ, Authorized domains.
+   - Thêm scopes: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
+2. Vào **Credentials → Create Credentials → OAuth client ID** (loại **Web application**):
+   - **Authorized JavaScript origins**:
+     - `http://localhost:5173`
+     - `https://your-production-domain.com`
+   - **Authorized redirect URIs**:
+     - `https://<project-ref>.supabase.co/auth/v1/callback`
+3. Sao chép **Client ID** và **Client Secret** dán vào **Supabase Dashboard → Authentication → Providers → Google** và bật **Enable Sign in with Google**.
+
+### 5. Tùy biến Email Templates tiếng Việt (Auth → Email Templates)
+> Chú ý: Link trong template trỏ về đúng route frontend (`/auth/callback` hoặc `/reset-password`) qua biến `{{ .SiteURL }}` hoặc `{{ .RedirectTo }}` với `token_hash` (tương thích PKCE).
+
+- **Confirm signup (Xác nhận đăng ký):**
+  - Subject: `[SpendWise] Xác nhận địa chỉ email của bạn`
+  - Link mẫu: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup`
+- **Reset password (Đặt lại mật khẩu):**
+  - Subject: `[SpendWise] Yêu cầu đặt lại mật khẩu`
+  - Link mẫu: `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`
+- **Change Email Address (Xác nhận đổi email):**
+  - Subject: `[SpendWise] Xác nhận thay đổi địa chỉ email`
+  - Link mẫu: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email_change`
+
+> ⚠️ **Lưu ý Production về Email:** Dịch vụ gửi email built-in của Supabase có giới hạn rất thấp (chỉ phù hợp để dev/test). Trước khi đưa lên production, **bắt buộc cấu hình Custom SMTP** (Resend, Postmark, SendGrid, AWS SES...) ngay trong **Supabase Dashboard → Authentication → SMTP Settings** (không cần viết code gửi mail trong Express).
+
+

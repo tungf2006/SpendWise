@@ -1,37 +1,17 @@
 import express from 'express'
 import cors from 'cors'
-import dotenv from 'dotenv'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import helmet from 'helmet'
 
+import { loadServerEnv, getAllowedOrigins } from './lib/env.js'
 import aiRoutes from './routes/aiRoutes.js'
 import quickEntryRoutes from './routes/quickEntryRoutes.js'
 import financeRoutes from './routes/financeRoutes.js'
-import { requireAuth, optionalAuth } from './middleware/authMiddleware.js'
-import { apiRateLimiter, aiChatRateLimiter } from './middleware/rateLimiter.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-
-let envLoaded = false
-
-function loadServerEnv() {
-  if (envLoaded || process.env.NODE_ENV === 'test') return
-  dotenv.config({ path: path.resolve(__dirname, '.env') })
-  dotenv.config({ path: path.resolve(process.cwd(), '.env') })
-  envLoaded = true
-}
-
-function getAllowedOrigins() {
-  const configured = process.env.CORS_ORIGIN
-  if (configured && configured.trim()) {
-    return configured
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-  }
-  return ['http://localhost:5173', 'http://127.0.0.1:5173']
-}
+import { requireAuth } from './middleware/authMiddleware.js'
+import {
+  apiRateLimiter,
+  aiIpRateLimiter,
+  aiUserRateLimiter
+} from './middleware/rateLimiter.js'
 
 /**
  * Khởi tạo Express App độc lập (tách khỏi app.listen để hỗ trợ kiểm thử Supertest/Vitest).
@@ -42,18 +22,23 @@ export function createApp() {
   const app = express()
   app.disable('x-powered-by')
 
-  // Security headers cơ bản
-  app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.setHeader('X-Frame-Options', 'DENY')
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-    next()
-  })
+  // Security headers chuẩn qua Helmet
+  app.use(
+    helmet({
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
+    })
+  )
 
   const allowedOrigins = getAllowedOrigins()
   app.use(
     cors({
-      origin: allowedOrigins,
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true)
+        }
+        return callback(new Error('Origin không được phép bởi chính sách CORS.'))
+      },
       credentials: true
     })
   )
@@ -64,10 +49,10 @@ export function createApp() {
   // Giới hạn tần suất chung cho toàn bộ API
   app.use('/api', apiRateLimiter)
 
-  // Định tuyến API với phân quyền JWT & Rate Limiter riêng cho AI
-  app.use('/api/ai', requireAuth, aiChatRateLimiter, aiRoutes)
-  app.use('/api/quick-entry', optionalAuth, quickEntryRoutes)
-  app.use('/api/finance', optionalAuth, financeRoutes)
+  // Toàn bộ endpoint nghiệp vụ đều bắt buộc xác thực JWT + kiểm tra profiles.status = 'active'
+  app.use('/api/ai', requireAuth, aiIpRateLimiter, aiUserRateLimiter, aiRoutes)
+  app.use('/api/quick-entry', requireAuth, quickEntryRoutes)
+  app.use('/api/finance', financeRoutes)
 
   // Root API Endpoint
   app.get('/', (_req, res) => {
@@ -78,9 +63,9 @@ export function createApp() {
       author: 'Phan Thanh Tùng (Leader)',
       endpoints: {
         health: 'GET /api/finance/health',
-        aiChat: 'POST /api/ai/chat',
-        quickEntryParse: 'POST /api/quick-entry/parse',
-        safeToSpend: 'POST /api/finance/safe-to-spend'
+        aiChat: 'POST /api/ai/chat (Protected)',
+        quickEntryParse: 'POST /api/quick-entry/parse (Protected)',
+        safeToSpend: 'POST /api/finance/safe-to-spend (Protected)'
       },
       status: 'Running'
     })
@@ -90,6 +75,7 @@ export function createApp() {
   app.use((req, res) => {
     res.status(404).json({
       success: false,
+      code: 'NOT_FOUND',
       message: `Không tìm thấy endpoint: ${req.method} ${req.originalUrl}`
     })
   })
@@ -99,18 +85,30 @@ export function createApp() {
     if (err?.type === 'entity.too.large') {
       return res.status(413).json({
         success: false,
+        code: 'PAYLOAD_TOO_LARGE',
         message: 'Dữ liệu gửi lên vượt quá giới hạn cho phép (100KB).'
       })
     }
     if (err?.type === 'entity.parse.failed') {
       return res.status(400).json({
         success: false,
+        code: 'INVALID_JSON',
         message: 'Dữ liệu JSON không hợp lệ.'
       })
     }
-    console.error('[Server Internal Error]:', err)
+    if (err?.message?.includes('CORS')) {
+      return res.status(403).json({
+        success: false,
+        code: 'CORS_FORBIDDEN',
+        message: err.message
+      })
+    }
+
+    // Không ghi log Authorization header, access token, mật khẩu hay stack trace nhạy cảm
+    console.error('[Server Internal Error]:', err?.message || 'Unknown error')
     return res.status(500).json({
       success: false,
+      code: 'INTERNAL_ERROR',
       message: 'Lỗi máy chủ nội bộ',
       error: process.env.NODE_ENV === 'development' ? err.message : undefined
     })

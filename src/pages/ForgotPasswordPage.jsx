@@ -1,13 +1,20 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { resetPasswordForEmail } from '@/services/authService'
+import { mapAuthError } from '@/utils/authErrors'
+import { SurfaceCard } from '@/components/ui/SurfaceCard'
+import { FormField, TextInput } from '@/components/ui/FormControls'
+import { PageTransition, TactileButton } from '@/components/ui/MotionPrimitives'
 import {
   Mail,
   ArrowRight,
   Loader2,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
 } from 'lucide-react'
+
+const NEUTRAL_RECOVERY_MESSAGE =
+  'Nếu email này đã được đăng ký trong hệ thống, hãy kiểm tra hộp thư đến (hoặc thư rác) để nhận liên kết đặt lại mật khẩu.'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -15,22 +22,13 @@ export default function ForgotPasswordPage() {
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
 
-  useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      window.localStorage.getItem('spendwise_theme') === 'dark'
-    ) {
-      document.documentElement.classList.add('dark')
-    }
-  }, [])
-
   const handleSubmit = async (event) => {
     event.preventDefault()
 
     const trimmedEmail = email.trim()
 
-    if (!trimmedEmail) {
-      setErrorMessage('Vui lòng nhập địa chỉ email.')
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMessage('Vui lòng nhập địa chỉ email hợp lệ.')
       return
     }
 
@@ -41,117 +39,106 @@ export default function ForgotPasswordPage() {
     try {
       const { error } = await resetPasswordForEmail(trimmedEmail)
 
-      if (error) throw error
+      if (error) {
+        const code = typeof error.code === 'string' ? error.code.toLowerCase() : ''
+        if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
+          setErrorMessage(mapAuthError(error, 'recovery'))
+          return
+        }
+      }
 
-      setMessage(
-        'Nếu email này đã được đăng ký, hãy kiểm tra hộp thư để nhận liên kết đặt lại mật khẩu.'
-      )
-    } catch (error) {
-      setErrorMessage(
-        error.message || 'Không thể gửi yêu cầu. Vui lòng thử lại.'
-      )
+      // LUÔN hiển thị cùng một thông báo trung lập để không lộ email có tồn tại hay không
+      setMessage(NEUTRAL_RECOVERY_MESSAGE)
+    } catch {
+      setMessage(NEUTRAL_RECOVERY_MESSAGE)
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
+    <PageTransition className="min-h-[100dvh] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans overflow-x-clip">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-4">
-        <div className="w-12 h-12 mx-auto rounded-full bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shadow-lg ring-4 ring-slate-100 dark:ring-slate-800/80 mb-3">
-          <span className="font-display font-black text-sm tracking-tighter text-transparent bg-clip-text bg-gradient-to-tr from-brand-200 to-emerald-300">
-            SW
-          </span>
+        <div className="w-12 h-12 mx-auto rounded-full bg-[var(--sw-accent)] text-[var(--sw-on-accent)] flex items-center justify-center shadow-[var(--sw-shadow-elevated)] ring-4 ring-[var(--sw-accent-soft)] mb-3">
+          <span className="font-heading font-black text-sm tracking-tighter">SW</span>
         </div>
-        <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-slate-900">
-          Quên mật khẩu Spend<span className="text-brand-600 dark:text-blue-400">Wise</span>
+        <h1 className="font-heading font-black text-2xl sm:text-3xl tracking-tight text-[var(--sw-text-primary)]">
+          Quên mật khẩu Spend<span className="text-[var(--sw-accent)]">Wise</span>
         </h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-500">
+        <p className="mt-1.5 text-xs sm:text-sm text-[var(--sw-text-muted)]">
           Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        {/* Card thiết kế Double-Bezel */}
-        <div className="rounded-[2rem] bg-white/70 p-1.5 shadow-soft-xl ring-1 ring-slate-900/5 dark:ring-white/10 backdrop-blur-xl">
-          <div className="rounded-[calc(2rem-0.375rem)] bg-white p-6 sm:p-8 border border-slate-100 shadow-sm">
-            {message && (
-              <div
-                role="status"
-                className="mb-5 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start gap-2.5 text-emerald-700 dark:text-emerald-300 text-xs"
-              >
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{message}</span>
-              </div>
-            )}
-
-            {errorMessage && (
-              <div
-                role="alert"
-                className="mb-5 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/60 flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-xs"
-              >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="recovery-email"
-                  className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-                >
-                  Địa chỉ Email
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <input
-                    id="recovery-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="ban@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full group py-3 px-5 rounded-full bg-slate-900 dark:bg-brand-600 dark:hover:bg-brand-500 text-white font-medium text-xs sm:text-sm flex items-center justify-between shadow-soft-md hover:bg-slate-800 active:scale-[0.98] transition-all duration-300 disabled:opacity-60 cursor-pointer"
-                >
-                  <span className="font-semibold">
-                    {loading ? 'Đang gửi...' : 'Gửi liên kết đặt lại mật khẩu'}
-                  </span>
-                  <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center transition-transform group-hover:translate-x-0.5">
-                    {loading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-                    ) : (
-                      <ArrowRight className="w-3.5 h-3.5 text-white" />
-                    )}
-                  </div>
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-6 text-center text-xs text-slate-500">
-              Nhớ lại mật khẩu?{' '}
-              <Link
-                to="/login"
-                className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
-              >
-                Quay lại đăng nhập
-              </Link>
+        <SurfaceCard variant="bezel" className="rounded-[2rem] dark:ring-white/10" innerClassName="p-6 sm:p-8">
+          {message ? (
+            <div
+              role="status"
+              className="mb-5 p-3.5 rounded-2xl bg-[var(--sw-income-bg)] border border-[var(--sw-accent-border)] flex items-start gap-2.5 text-[var(--sw-income)] text-xs"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{message}</span>
             </div>
+          ) : null}
+
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-2xl bg-[var(--sw-expense-bg)] border border-[var(--sw-border-hairline)] flex items-start gap-2.5 text-[var(--sw-expense)] text-xs"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
+          ) : null}
+
+          <form onSubmit={handleSubmit} className="space-y-2" noValidate>
+            <FormField id="recovery-email" label="Địa chỉ Email" required>
+              <TextInput
+                id="recovery-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="ban@example.com"
+                disabled={loading}
+                leftIcon={<Mail className="w-4 h-4" />}
+              />
+            </FormField>
+
+            <div className="pt-2">
+              <TactileButton
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={loading}
+                disabled={loading}
+                className="w-full justify-between"
+                trailingIcon={
+                  loading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  )
+                }
+              >
+                {loading ? 'Đang gửi...' : 'Gửi liên kết đặt lại mật khẩu'}
+              </TactileButton>
+            </div>
+          </form>
+
+          <div className="mt-6 text-center text-xs text-[var(--sw-text-muted)]">
+            Nhớ lại mật khẩu?{' '}
+            <Link
+              to="/login"
+              className="font-semibold text-[var(--sw-accent)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]"
+            >
+              Quay lại đăng nhập
+            </Link>
           </div>
-        </div>
+        </SurfaceCard>
       </div>
-    </div>
+    </PageTransition>
   )
 }

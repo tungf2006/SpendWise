@@ -1,4 +1,9 @@
 import { createApp } from './app.js'
+import { validateServerEnv } from './lib/env.js'
+
+if (process.env.NODE_ENV !== 'test') {
+  validateServerEnv()
+}
 
 const app = createApp()
 const PORT = process.env.PORT || 5000
