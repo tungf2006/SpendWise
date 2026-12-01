@@ -9,8 +9,11 @@ import { AuthContext } from './useAuth'
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
+  const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [isRecovery, setIsRecovery] = useState(false)
+  const [accountDisabled, setAccountDisabled] = useState(false)
 
   const mountedRef = useRef(false)
   const currentUserIdRef = useRef(null)
@@ -28,38 +31,15 @@ export const AuthProvider = ({ children }) => {
 
       if (fetchError) throw fetchError
 
-      let result = existingProfile
-
-      if (!result) {
-        const defaultName =
-          currentUser.user_metadata?.full_name?.trim() ||
-          currentUser.email?.split('@')[0] ||
-          'Người dùng SpendWise'
-
-        // Không ghi đè nếu một tiến trình khác vừa tạo hồ sơ.
-        const { error: createError } = await supabase
-          .from('profiles')
-          .upsert(
-            {
-              id: currentUser.id,
-              full_name: defaultName,
-            },
-            {
-              onConflict: 'id',
-              ignoreDuplicates: true,
-            }
-          )
-
-        if (createError) throw createError
-
-        const { data: createdProfile, error: readError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', currentUser.id)
-          .maybeSingle()
-
-        if (readError) throw readError
-        result = createdProfile
+      if (existingProfile?.status === 'disabled') {
+        if (mountedRef.current) {
+          setAccountDisabled(true)
+          setProfile(null)
+          setUser(null)
+          setSession(null)
+        }
+        await supabase.auth.signOut({ scope: 'local' })
+        return null
       }
 
       if (
@@ -67,10 +47,11 @@ export const AuthProvider = ({ children }) => {
         currentUserIdRef.current === currentUser.id &&
         requestIdRef.current === requestId
       ) {
-        setProfile(result)
+        setAccountDisabled(false)
+        setProfile(existingProfile ?? null)
       }
 
-      return result
+      return existingProfile ?? null
     } catch (error) {
       console.error('Lỗi khi tải hồ sơ:', error)
       throw error
@@ -90,15 +71,39 @@ export const AuthProvider = ({ children }) => {
     let profileTimer
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        const nextUser = session?.user ?? null
+      (event, nextSession) => {
+        const nextUser = nextSession?.user ?? null
         const nextUserId = nextUser?.id ?? null
         const previousUserId = currentUserIdRef.current
 
+        setSession(nextSession ?? null)
         setUser(nextUser)
 
-        // Với cùng tài khoản, không tải lại hồ sơ ở mỗi sự kiện làm mới token.
-        if (nextUserId && nextUserId === previousUserId) return
+        if (event === 'PASSWORD_RECOVERY') {
+          setIsRecovery(true)
+        } else if (event === 'SIGNED_OUT') {
+          setIsRecovery(false)
+        } else if (event === 'SIGNED_IN' && nextUserId !== previousUserId) {
+          setIsRecovery(false)
+        }
+
+        // Cập nhật lại profile khi user metadata / email thay đổi
+        if (event === 'USER_UPDATED' && nextUser) {
+          currentUserIdRef.current = nextUserId
+          if (profileTimer) clearTimeout(profileTimer)
+          profileTimer = setTimeout(() => {
+            fetchProfile(nextUser).catch(() => {})
+          }, 0)
+          return
+        }
+
+        // Với cùng tài khoản, không tải lại hồ sơ ở mỗi sự kiện TOKEN_REFRESHED
+        if (nextUserId && nextUserId === previousUserId) {
+          if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') {
+            setLoading(false)
+          }
+          return
+        }
 
         currentUserIdRef.current = nextUserId
         requestIdRef.current += 1
@@ -114,10 +119,10 @@ export const AuthProvider = ({ children }) => {
         setProfile(null)
         setLoading(true)
 
-        // Để lời gọi Supabase khác chạy sau callback xác thực.
+        // Trì hoãn truy vấn sang microtask/macrotask kế tiếp để không khóa auth callback
         profileTimer = setTimeout(() => {
           fetchProfile(nextUser).catch(() => {
-            // fetchProfile đã ghi lỗi và kết thúc trạng thái loading.
+            // fetchProfile đã ghi lỗi và kết thúc trạng thái loading
           })
         }, 0)
       }
@@ -132,12 +137,11 @@ export const AuthProvider = ({ children }) => {
     }
   }, [fetchProfile])
 
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
+  const signOut = async (options = {}) => {
+    const scope = options?.scope || 'local'
+    const { error } = await supabase.auth.signOut({ scope })
 
     if (error) throw error
-
-    // Sự kiện đăng xuất sẽ cập nhật user và profile.
   }
 
   const refreshProfile = async () => {
@@ -147,7 +151,16 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, signOut, refreshProfile }}
+      value={{
+        user,
+        session,
+        profile,
+        loading,
+        isRecovery,
+        accountDisabled,
+        signOut,
+        refreshProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>

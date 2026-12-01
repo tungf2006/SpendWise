@@ -4,32 +4,54 @@ import { useAuth } from '@/context/useAuth'
 import { Loader2 } from 'lucide-react'
 
 /**
- * Component bảo vệ các tuyến đường (Route) yêu cầu đăng nhập
- * Nếu chưa đăng nhập -> Chuyển hướng sang /login
+ * Màn hình chờ dùng chung khi khôi phục phiên đăng nhập (tránh nháy giao diện).
+ */
+export function AuthLoadingScreen({ message = 'Đang xác thực phiên đăng nhập...' }) {
+  return (
+    <div className="relative min-h-[100dvh] flex flex-col items-center justify-center bg-[var(--sw-bg-l0)] text-[var(--sw-text-primary)] overflow-x-clip">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 sw-ambient-bg" />
+      <div className="relative z-10 flex flex-col items-center">
+        <div className="w-12 h-12 rounded-full bg-[var(--sw-accent)] text-[var(--sw-on-accent)] flex items-center justify-center shadow-[var(--sw-shadow-elevated)] ring-4 ring-[var(--sw-accent-soft)] mb-4 animate-bounce">
+          <span className="font-heading font-black text-sm">SW</span>
+        </div>
+        <div className="flex items-center gap-2 text-[var(--sw-text-secondary)] text-sm font-medium">
+          <Loader2 className="w-4 h-4 animate-spin text-[var(--sw-accent)]" />
+          <span>{message}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Route guard bảo vệ các tuyến đường yêu cầu đăng nhập.
+ * Nếu chưa đăng nhập -> chuyển hướng sang /login?redirect=<path_hiện_tại>.
  */
 export const ProtectedRoute = ({ children }) => {
-  const { user, loading } = useAuth()
+  const { user, loading, accountDisabled } = useAuth()
   const location = useLocation()
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100">
-        <div className="w-12 h-12 rounded-full bg-slate-900 dark:bg-brand-600 text-white flex items-center justify-center shadow-lg ring-4 ring-slate-100 dark:ring-slate-800 mb-4 animate-bounce">
-          <span className="font-display font-black text-sm text-transparent bg-clip-text bg-gradient-to-tr from-brand-200 to-emerald-300">
-            SW
-          </span>
-        </div>
-        <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 text-sm font-medium">
-          <Loader2 className="w-4 h-4 animate-spin text-brand-600 dark:text-brand-500" />
-          <span>Đang xác thực phiên đăng nhập...</span>
-        </div>
-      </div>
-    )
+    return <AuthLoadingScreen />
   }
 
   if (!user) {
-    // Lưu lại vị trí trang hiện tại để sau khi đăng nhập xong redirect trở lại
-    return <Navigate to="/login" state={{ from: location }} replace />
+    const currentPath = `${location.pathname || '/'}${location.search || ''}${location.hash || ''}`
+    const params = new URLSearchParams()
+    if (currentPath && currentPath !== '/') {
+      params.set('redirect', currentPath)
+    }
+    if (accountDisabled) {
+      params.set('reason', 'disabled')
+    }
+    const query = params.toString()
+    return (
+      <Navigate
+        to={`/login${query ? `?${query}` : ''}`}
+        state={{ from: location }}
+        replace
+      />
+    )
   }
 
   return children

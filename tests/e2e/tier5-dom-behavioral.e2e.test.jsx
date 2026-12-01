@@ -156,7 +156,7 @@ describe('Tier 5 — Behavioral DOM Tests (React 19 createRoot + jsdom)', () => 
       expect(newPassInput).not.toBeNull()
       expect(confirmInput).not.toBeNull()
 
-      // Validation: < 6 chars
+      // Validation: weak password (< 8 chars / missing complexity)
       await act(async () => {
         setControlValue(newPassInput, '123')
         setControlValue(confirmInput, '123')
@@ -164,7 +164,7 @@ describe('Tier 5 — Behavioral DOM Tests (React 19 createRoot + jsdom)', () => 
       await act(async () => {
         container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
       })
-      expect(container.textContent).toContain('Mật khẩu phải có ít nhất 6 ký tự.')
+      expect(container.textContent).toContain('Mật khẩu phải có ít nhất 8 ký tự')
       expect(updateSpy).not.toHaveBeenCalled()
 
       // Validation: mismatch
@@ -178,7 +178,8 @@ describe('Tier 5 — Behavioral DOM Tests (React 19 createRoot + jsdom)', () => 
       expect(container.textContent).toContain('Mật khẩu xác nhận không khớp.')
       expect(updateSpy).not.toHaveBeenCalled()
 
-      // Valid submission
+      // Valid submission -> updates password & signs out globally
+      const signOutSpy = vi.spyOn(harness.client.auth, 'signOut')
       await act(async () => {
         setControlValue(newPassInput, 'NewPass123!')
         setControlValue(confirmInput, 'NewPass123!')
@@ -189,16 +190,31 @@ describe('Tier 5 — Behavioral DOM Tests (React 19 createRoot + jsdom)', () => 
       await flushAsync()
 
       expect(updateSpy).toHaveBeenCalledWith({ password: 'NewPass123!' })
-      expect(container.textContent).toContain('Mật khẩu đã được cập nhật thành công.')
+      expect(signOutSpy).toHaveBeenCalledWith({ scope: 'global' })
     })
 
-    it('Pre-mount recovery session (getSession) skips stuck spinner and enables form', async () => {
-      // Initialized with active session before mount
+    it('Pre-mount recovery session (AuthContext isRecovery) skips stuck spinner and enables form; non-recovery session is blocked', async () => {
+      // Without recovery context or recovery URL, normal session cannot open reset password form
       mountJsx(
         React.createElement(
           MemoryRouter,
           { initialEntries: ['/reset-password'] },
           React.createElement(ResetPasswordPage)
+        )
+      )
+      await flushAsync()
+      expect(container.querySelector('#new-password')).toBeNull()
+
+      // With active recovery context from AuthProvider (PASSWORD_RECOVERY), form is enabled immediately
+      mountJsx(
+        React.createElement(
+          AuthContext.Provider,
+          { value: { isRecovery: true } },
+          React.createElement(
+            MemoryRouter,
+            { initialEntries: ['/reset-password'] },
+            React.createElement(ResetPasswordPage)
+          )
         )
       )
       await flushAsync()

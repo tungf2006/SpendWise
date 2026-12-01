@@ -37,6 +37,7 @@ vi.mock('@google/genai', () => ({
 import {
   TEST_USER_A_ID,
   createEnvironmentController,
+  createFakeJwt,
   getRepoPath,
   installBrowserStubs,
   installFetchBridge,
@@ -344,12 +345,11 @@ describe('Tier 3 — Cross-Feature Pairwise Integration (20 Flows)', () => {
     expect(src).toMatch(/setCopied\(false\)/)
   })
 
-  it('10. ResetPasswordPage pre-mount PKCE/recovery session handling (getSession + INITIAL_SESSION + exchangeCodeForSession)', () => {
+  it('10. ResetPasswordPage recovery session handling (PASSWORD_RECOVERY + exchangeCodeForSession + global signOut)', () => {
     const src = fs.readFileSync(getRepoPath('src/pages/ResetPasswordPage.jsx'), 'utf8')
     expect(src).toContain("event === 'PASSWORD_RECOVERY'")
-    expect(src).toContain("event === 'INITIAL_SESSION'")
-    expect(src).toContain('supabase.auth.getSession()')
-    expect(src).toContain('supabase.auth.exchangeCodeForSession(code)')
+    expect(src).toContain('exchangeCodeForSession(code)')
+    expect(src).toContain("signOut({ scope: 'global' })")
   })
 
   it('11. ThemeContext + index.html pre-paint script + Auth pages & Navbar theme integration (R5 #21)', async () => {
@@ -457,6 +457,7 @@ describe('Tier 3 — Cross-Feature Pairwise Integration (20 Flows)', () => {
 
     const apiRes = await request(createApp())
       .post('/api/quick-entry/parse')
+      .set('Authorization', `Bearer ${createFakeJwt()}`)
       .send({ text: 'cafe 35.5k hôm qua momo' })
       .expect(200)
     expect(apiRes.body.data.amount).toBe(35500)

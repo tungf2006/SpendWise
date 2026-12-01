@@ -1,4 +1,6 @@
 import crypto from 'node:crypto'
+import { getSupabaseConfig } from '../lib/env.js'
+import { createUserSupabaseClient } from '../lib/supabaseClient.js'
 
 const verifiedTokenCache = new Map()
 const CACHE_TTL_MS = 60 * 1000
@@ -33,66 +35,118 @@ function isPayloadExpired(payload) {
   return payload.exp * 1000 <= Date.now()
 }
 
+function buildAuthError(status, code, message) {
+  return { user: null, supabase: null, status, code, error: message }
+}
+
+function classifySupabaseAuthError(err) {
+  const name = err?.name || ''
+  const message = String(err?.message || '')
+  const status = typeof err?.status === 'number' ? err.status : 0
+
+  if (
+    name === 'TimeoutError' ||
+    name === 'AbortError' ||
+    /timeout|aborted/i.test(message)
+  ) {
+    return buildAuthError(504, 'AUTH_TIMEOUT', 'Yêu cầu xác thực Supabase quá thời gian chờ.')
+  }
+
+  if (status >= 500) {
+    return buildAuthError(502, 'AUTH_UPSTREAM_ERROR', 'Dịch vụ xác thực Supabase tạm thời không khả dụng.')
+  }
+
+  if (
+    status === 0 &&
+    (/fetch failed|network|econnrefused|enotfound/i.test(message) || name === 'AuthRetryableFetchError')
+  ) {
+    return buildAuthError(503, 'AUTH_UNAVAILABLE', `Không thể kết nối dịch vụ xác thực Supabase: ${message || 'Lỗi kết nối'}`)
+  }
+
+  return buildAuthError(401, 'INVALID_TOKEN', 'Phiên đăng nhập không hợp lệ hoặc đã bị thu hồi.')
+}
+
 async function verifyWithSupabaseAuth(token, payload) {
   if (process.env.NODE_ENV === 'test') {
+    const testUser = {
+      id: payload.sub,
+      email: payload.email || null,
+      role: payload.app_role || 'user',
+      status: payload.account_status || 'active',
+      authRole: payload.role || 'authenticated'
+    }
+
+    if (testUser.status !== 'active') {
+      return buildAuthError(403, 'ACCOUNT_DISABLED', 'Tài khoản của bạn đã bị vô hiệu hóa.')
+    }
+
     return {
-      user: {
-        id: payload.sub,
-        email: payload.email || null,
-        role: payload.role || 'authenticated'
-      },
+      user: testUser,
+      supabase: createUserSupabaseClient(token),
       error: null
     }
   }
 
-  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '')
-  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || ''
-
+  const { url: supabaseUrl, anonKey: supabaseAnonKey } = getSupabaseConfig()
   if (!supabaseUrl || !supabaseAnonKey) {
-    return {
-      user: null,
-      status: 503,
-      error: 'Máy chủ chưa cấu hình xác thực Supabase.'
-    }
+    return buildAuthError(503, 'AUTH_NOT_CONFIGURED', 'Máy chủ chưa cấu hình xác thực Supabase.')
   }
 
+  let lastFetchError = null
+  const userClient = createUserSupabaseClient(token, {
+    onFetchError: (err) => {
+      lastFetchError = err
+    }
+  })
   const cacheKey = getTokenCacheKey(token)
   const cached = verifiedTokenCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) {
-    return { user: cached.user, error: null }
+    if (cached.user.status !== 'active') {
+      return buildAuthError(403, 'ACCOUNT_DISABLED', 'Tài khoản của bạn đã bị vô hiệu hóa.')
+    }
+    return { user: cached.user, supabase: userClient, error: null }
   }
 
   try {
-    const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      method: 'GET',
-      headers: {
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${token}`
-      },
-      signal: AbortSignal.timeout(5000)
-    })
+    const { data: userResult, error: userError } = await userClient.auth.getUser(token)
 
-    if (!response.ok) {
+    if (userError) {
       verifiedTokenCache.delete(cacheKey)
-      if (response.status >= 500) {
-        return {
-          user: null,
-          status: 502,
-          error: 'Dịch vụ xác thực Supabase tạm thời không khả dụng.'
-        }
-      }
-      return { user: null, status: 401, error: 'Phiên đăng nhập không hợp lệ hoặc đã bị thu hồi.' }
+      return classifySupabaseAuthError(lastFetchError || userError)
     }
 
-    const userData = await response.json()
+    const userData = userResult?.user
     if (!userData?.id) {
-      return { user: null, status: 401, error: 'Không xác định được danh tính người dùng.' }
+      return buildAuthError(401, 'INVALID_TOKEN', 'Không xác định được danh tính người dùng.')
+    }
+
+    const { data: profile, error: profileError } = await userClient
+      .from('profiles')
+      .select('id, email, full_name, role, status')
+      .eq('id', userData.id)
+      .maybeSingle()
+
+    if (profileError) {
+      verifiedTokenCache.delete(cacheKey)
+      return buildAuthError(503, 'PROFILE_CHECK_FAILED', 'Không thể kiểm tra trạng thái tài khoản người dùng.')
+    }
+
+    if (!profile || profile.status !== 'active') {
+      verifiedTokenCache.delete(cacheKey)
+      return buildAuthError(
+        403,
+        'ACCOUNT_DISABLED',
+        'Tài khoản của bạn chưa kích hoạt hoặc đã bị vô hiệu hóa.'
+      )
     }
 
     const user = {
       id: userData.id,
-      email: userData.email || payload.email || null,
-      role: userData.role || payload.role || 'authenticated'
+      email: userData.email || profile.email || payload.email || null,
+      fullName: profile.full_name || null,
+      role: profile.role || 'user',
+      status: profile.status,
+      authRole: userData.role || payload.role || 'authenticated'
     }
 
     if (verifiedTokenCache.size > 500) {
@@ -103,88 +157,53 @@ async function verifyWithSupabaseAuth(token, payload) {
       expiresAt: Date.now() + CACHE_TTL_MS
     })
 
-    return { user, error: null }
+    return { user, supabase: userClient, error: null }
   } catch (err) {
-    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
-      return {
-        user: null,
-        status: 504,
-        error: 'Yêu cầu xác thực Supabase quá thời gian chờ.'
-      }
-    }
-    return {
-      user: null,
-      status: 503,
-      error: `Không thể kết nối dịch vụ xác thực Supabase: ${err?.message || 'Lỗi kết nối'}`
-    }
+    verifiedTokenCache.delete(cacheKey)
+    return classifySupabaseAuthError(err)
   }
 }
 
 async function authenticateBearerHeader(authHeader) {
   if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
-    return { user: null, status: 401, error: 'Thiếu header Authorization Bearer token.' }
+    return buildAuthError(401, 'MISSING_TOKEN', 'Thiếu header Authorization Bearer token.')
   }
 
   const token = authHeader.slice(7).trim()
   if (!token) {
-    return { user: null, status: 401, error: 'Token xác thực không được để trống.' }
+    return buildAuthError(401, 'EMPTY_TOKEN', 'Token xác thực không được để trống.')
   }
 
   const payload = decodeJwtPayload(token)
   if (!payload || !payload.sub) {
-    return { user: null, status: 401, error: 'Token JWT không đúng định dạng.' }
+    return buildAuthError(401, 'MALFORMED_TOKEN', 'Token JWT không đúng định dạng.')
   }
 
   if (isPayloadExpired(payload)) {
-    return { user: null, status: 401, error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' }
+    return buildAuthError(401, 'TOKEN_EXPIRED', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
   }
 
-  return verifyWithSupabaseAuth(token, payload)
+  const result = await verifyWithSupabaseAuth(token, payload)
+  return { ...result, token }
 }
 
 /**
- * Middleware bắt buộc đăng nhập (HTTP 401 nếu thiếu hoặc token không hợp lệ).
+ * Middleware bắt buộc đăng nhập (HTTP 401/403 thống nhất).
+ * Gắn req.user, req.accessToken và req.supabase (client mang JWT của user, chịu RLS).
  */
 export async function requireAuth(req, res, next) {
   const authResult = await authenticateBearerHeader(req.headers.authorization)
   if (authResult.error || !authResult.user) {
     return res.status(authResult.status || 401).json({
       success: false,
+      code: authResult.code || 'UNAUTHORIZED',
       message: authResult.error || 'Chưa xác thực: Vui lòng đăng nhập để tiếp tục.'
     })
   }
 
   req.user = authResult.user
-  return next()
-}
-
-/**
- * Middleware xác thực tùy chọn:
- * - Nếu không gửi Authorization header (và không bật STRICT_API_AUTH=true): cho đi tiếp với req.user = null.
- * - Nếu có gửi Authorization header: bắt buộc kiểm tra hợp lệ, từ chối 401 nếu token sai/hết hạn.
- */
-export async function optionalAuth(req, res, next) {
-  const authHeader = req.headers.authorization
-  if (!authHeader) {
-    if (process.env.STRICT_API_AUTH === 'true') {
-      return res.status(401).json({
-        success: false,
-        message: 'Chưa xác thực: Vui lòng đăng nhập để sử dụng API.'
-      })
-    }
-    req.user = null
-    return next()
-  }
-
-  const authResult = await authenticateBearerHeader(authHeader)
-  if (authResult.error || !authResult.user) {
-    return res.status(authResult.status || 401).json({
-      success: false,
-      message: authResult.error || 'Token xác thực không hợp lệ.'
-    })
-  }
-
-  req.user = authResult.user
+  req.accessToken = authResult.token
+  req.supabase = authResult.supabase
   return next()
 }
 

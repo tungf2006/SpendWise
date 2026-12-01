@@ -717,8 +717,10 @@ describe('Tier 1 — Feature 8: QUICK (UC18–UC19)', () => {
   })
 
   it('UC18 Server API: POST /api/quick-entry/parse parses text and returns unified contract', async () => {
+    const token = createFakeJwt()
     const res = await request(createApp())
       .post('/api/quick-entry/parse')
+      .set('Authorization', `Bearer ${token}`)
       .send({ text: 'cafe 35k momo' })
       .expect(200)
 
@@ -747,8 +749,10 @@ describe('Tier 1 — Feature 9: STS (UC20)', () => {
   })
 
   it('POST /api/finance/safe-to-spend validates and returns Safe-to-spend formula result', async () => {
+    const token = createFakeJwt()
     const res = await request(createApp())
       .post('/api/finance/safe-to-spend')
+      .set('Authorization', `Bearer ${token}`)
       .send({ remainingBudget: 4000000, upcomingRecurring: 1000000, daysLeft: 10 })
       .expect(200)
 

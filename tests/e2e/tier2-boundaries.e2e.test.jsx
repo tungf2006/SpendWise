@@ -186,9 +186,9 @@ describe('Tier 2 — Boundaries 1: AUTH', () => {
     expect(loadingHtml).not.toContain('SECRET_DASHBOARD')
   })
 
-  it('ResetPasswordPage blocks submission when recoveryReady is false (missing/expired token)', () => {
+  it('ResetPasswordPage blocks submission when effectiveRecoveryReady is false (missing/expired token)', () => {
     const src = fs.readFileSync(getRepoPath('src/pages/ResetPasswordPage.jsx'), 'utf8')
-    expect(src).toContain('if (!recoveryReady)')
+    expect(src).toContain('if (!effectiveRecoveryReady)')
     expect(src).toContain('getSession()')
     expect(src).toContain('exchangeCodeForSession')
   })
@@ -565,8 +565,10 @@ describe('Tier 2 — Boundaries 8: QUICK', () => {
     expect(parseQuickEntry('cafe 35k 31/02')).toBeNull()
     expect(parseQuickEntry('   ')).toBeNull()
 
+    const token = createFakeJwt()
     const res = await request(createApp())
       .post('/api/quick-entry/parse')
+      .set('Authorization', `Bearer ${token}`)
       .send({ text: 'cafe 35k 31/02' })
       .expect(422)
     expect(res.body.success).toBe(false)
@@ -582,9 +584,10 @@ describe('Tier 2 — Boundaries 8: QUICK', () => {
   })
 
   it('R3 #5: POST /api/quick-entry/parse rejects non-string text or non-array categories/wallets with 400', async () => {
-    await request(createApp()).post('/api/quick-entry/parse').send({ text: '' }).expect(400)
-    await request(createApp()).post('/api/quick-entry/parse').send({ text: 'cafe 35k', categories: 'bad' }).expect(400)
-    await request(createApp()).post('/api/quick-entry/parse').send({ text: 'cafe 35k', wallets: {} }).expect(400)
+    const token = createFakeJwt()
+    await request(createApp()).post('/api/quick-entry/parse').set('Authorization', `Bearer ${token}`).send({ text: '' }).expect(400)
+    await request(createApp()).post('/api/quick-entry/parse').set('Authorization', `Bearer ${token}`).send({ text: 'cafe 35k', categories: 'bad' }).expect(400)
+    await request(createApp()).post('/api/quick-entry/parse').set('Authorization', `Bearer ${token}`).send({ text: 'cafe 35k', wallets: {} }).expect(400)
   })
 
   it('resolveQuickWallet returns null on unrecognized keyword or non-array wallets', () => {
@@ -612,8 +615,10 @@ describe('Tier 2 — Boundaries 9: STS', () => {
   })
 
   it('POST /api/finance/safe-to-spend returns HTTP 400 on invalid inputs', async () => {
+    const token = createFakeJwt()
     const res = await request(createApp())
       .post('/api/finance/safe-to-spend')
+      .set('Authorization', `Bearer ${token}`)
       .send({ remainingBudget: 1000000, upcomingRecurring: -50, daysLeft: 0 })
       .expect(400)
     expect(res.body.success).toBe(false)

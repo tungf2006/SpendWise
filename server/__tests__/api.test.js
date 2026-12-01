@@ -190,9 +190,18 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
     expect(blockedRes.headers['retry-after']).toBeDefined()
   })
 
-  it('POST /api/finance/safe-to-spend trả 400 với dữ liệu không hợp lệ và 200 (giữ số âm) với dữ liệu hợp lệ', async () => {
+  it('POST /api/finance/safe-to-spend chặn 401 khi không có token và tính đúng khi đã xác thực', async () => {
+    const noAuthRes = await request(app)
+      .post('/api/finance/safe-to-spend')
+      .send({ remainingBudget: 1000000, upcomingRecurring: 0, daysLeft: 10 })
+    expect(noAuthRes.status).toBe(401)
+    expect(noAuthRes.body.success).toBe(false)
+
+    const token = createFakeJwt()
+
     const invalidRes = await request(app)
       .post('/api/finance/safe-to-spend')
+      .set('Authorization', `Bearer ${token}`)
       .send({ remainingBudget: 1000000, upcomingRecurring: -500, daysLeft: 0 })
 
     expect(invalidRes.status).toBe(400)
@@ -201,6 +210,7 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
     const negativeBudgetRes = await request(app)
       .post('/api/finance/safe-to-spend')
+      .set('Authorization', `Bearer ${token}`)
       .send({ remainingBudget: -500000, upcomingRecurring: 200000, daysLeft: 10 })
 
     expect(negativeBudgetRes.status).toBe(200)
@@ -210,19 +220,29 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
     const validRes = await request(app)
       .post('/api/finance/safe-to-spend')
+      .set('Authorization', `Bearer ${token}`)
       .send({ remainingBudget: 4000000, upcomingRecurring: 500000, daysLeft: 14 })
 
     expect(validRes.status).toBe(200)
     expect(validRes.body.data.safeToSpendToday).toBe(250000)
   })
 
-  it('POST /api/finance/safe-to-spend từ chối 401 nếu gửi kèm token rác nhưng cho phép khi không gửi token', async () => {
+  it('POST /api/finance/safe-to-spend từ chối 401 nếu token rác và 403 nếu tài khoản bị disabled', async () => {
     const badAuthRes = await request(app)
       .post('/api/finance/safe-to-spend')
       .set('Authorization', 'Bearer bad-token')
       .send({ remainingBudget: 1000000, upcomingRecurring: 0, daysLeft: 10 })
 
     expect(badAuthRes.status).toBe(401)
+
+    const disabledToken = createFakeJwt({ account_status: 'disabled' })
+    const disabledRes = await request(app)
+      .post('/api/finance/safe-to-spend')
+      .set('Authorization', `Bearer ${disabledToken}`)
+      .send({ remainingBudget: 1000000, upcomingRecurring: 0, daysLeft: 10 })
+
+    expect(disabledRes.status).toBe(403)
+    expect(disabledRes.body.code).toBe('ACCOUNT_DISABLED')
   })
 
   it('Trả về 413 Payload Too Large khi body vượt quá giới hạn 100kb', async () => {
@@ -339,18 +359,37 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
       expect(res.body.success).toBe(false)
     })
 
-    it('requireAuth xác thực thành công từ xa (200) và cache token cho lần gọi kế tiếp', async () => {
+    it('requireAuth xác thực thành công từ xa + kiểm tra profiles.status=active (200) và cache token cho lần gọi kế tiếp', async () => {
       process.env.NODE_ENV = 'production'
       process.env.SUPABASE_URL = 'https://example.supabase.co'
       process.env.SUPABASE_ANON_KEY = 'anon-test-key'
 
-      const fetchMock = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          id: 'user-lead-001',
-          email: 'tung@spendwise.vn',
-          role: 'authenticated'
-        })
+      const fetchMock = vi.fn().mockImplementation((url) => {
+        const target = String(url)
+        if (target.includes('/auth/v1/user')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                id: 'user-lead-001',
+                email: 'tung@spendwise.vn',
+                role: 'authenticated'
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            )
+          )
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: 'user-lead-001',
+              email: 'tung@spendwise.vn',
+              full_name: 'Phan Thanh Tùng',
+              role: 'user',
+              status: 'active'
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        )
       })
       vi.stubGlobal('fetch', fetchMock)
 
@@ -366,17 +405,52 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
       expect(first.status).toBe(503)
       expect(second.status).toBe(503)
-      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('optionalAuth cho phép request không có Bearer khi thiếu Supabase env nhưng fail-closed 503 nếu gửi kèm Bearer', async () => {
+    it('requireAuth chặn 403 khi profile trong Supabase có status=disabled', async () => {
+      process.env.NODE_ENV = 'production'
+      process.env.SUPABASE_URL = 'https://example.supabase.co'
+      process.env.SUPABASE_ANON_KEY = 'anon-test-key'
+
+      const fetchMock = vi.fn().mockImplementation((url) => {
+        const target = String(url)
+        if (target.includes('/auth/v1/user')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ id: 'user-disabled-01', email: 'locked@spendwise.vn', role: 'authenticated' }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            )
+          )
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ id: 'user-disabled-01', role: 'user', status: 'disabled' }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        )
+      })
+      vi.stubGlobal('fetch', fetchMock)
+
+      const token = createFakeJwt({ sub: 'user-disabled-01' })
+      const res = await request(app)
+        .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ text: 'cafe 35k' })
+
+      expect(res.status).toBe(403)
+      expect(res.body.success).toBe(false)
+      expect(res.body.code).toBe('ACCOUNT_DISABLED')
+    })
+
+    it('POST /api/quick-entry/parse bắt buộc requireAuth: chặn 401 khi không có token và fail-closed 503 khi thiếu Supabase env', async () => {
       process.env.NODE_ENV = 'production'
 
       const anonRes = await request(app)
         .post('/api/quick-entry/parse')
         .send({ text: 'cafe 35k' })
-      expect(anonRes.status).toBe(200)
-      expect(anonRes.body.success).toBe(true)
+      expect(anonRes.status).toBe(401)
+      expect(anonRes.body.success).toBe(false)
 
       const token = createFakeJwt()
       const authedRes = await request(app)
@@ -571,9 +645,11 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
       // 2026-11-26T17:30:00.000Z == 2026-11-27 00:30:00+07:00
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date('2026-11-26T17:30:00.000Z'))
+      const token = createFakeJwt()
 
       const todayRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'cafe 35.5k hôm nay momo' })
       expect(todayRes.status).toBe(200)
       expect(todayRes.body.data).toMatchObject({
@@ -586,12 +662,14 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
       const yesterdayRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'ăn trưa 45k hôm qua' })
       expect(yesterdayRes.status).toBe(200)
       expect(yesterdayRes.body.data.date).toBe('2026-11-26')
 
       const twoDaysAgoRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'grab 60k hôm kia' })
       expect(twoDaysAgoRes.status).toBe(200)
       expect(twoDaysAgoRes.body.data.date).toBe('2026-11-25')
@@ -600,9 +678,11 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
     it('Hỗ trợ dd/mm, dd/mm/yy, từ chối 31/02 (422), tránh trùng substring combo/bệnh viện, hỗ trợ transfer & validate 400', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date('2026-11-20T05:00:00.000Z'))
+      const token = createFakeJwt()
 
       const ddmmRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'mua sách 120k 15/11' })
       expect(ddmmRes.status).toBe(200)
       expect(ddmmRes.body.data.date).toBe('2026-11-15')
@@ -610,24 +690,28 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
       const ddmmyyRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'đổ xăng 80k 05/11/26' })
       expect(ddmmyyRes.status).toBe(200)
       expect(ddmmyyRes.body.data.date).toBe('2026-11-05')
 
       const invalidDateRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'cafe 35k 31/02' })
       expect(invalidDateRes.status).toBe(422)
       expect(invalidDateRes.body.success).toBe(false)
 
       const comboRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'mua combo 99k' })
       expect(comboRes.status).toBe(200)
       expect(comboRes.body.data.walletKeyword).toBeNull()
 
       const hospitalRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'khám bệnh viện 500k' })
       expect(hospitalRes.status).toBe(200)
       expect(hospitalRes.body.data.walletKeyword).toBeNull()
@@ -635,6 +719,7 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
       const transferRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'chuyển 500k từ Momo sang Vietcombank' })
       expect(transferRes.status).toBe(200)
       expect(transferRes.body.data).toMatchObject({
@@ -647,29 +732,35 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
       const emptyTextRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: '   ' })
       expect(emptyTextRes.status).toBe(400)
 
       const badCategoriesRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'cafe 35k', categories: 'invalid' })
       expect(badCategoriesRes.status).toBe(400)
 
       const badWalletsRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'cafe 35k', wallets: {} })
       expect(badWalletsRes.status).toBe(400)
     })
 
     it('Đồng bộ parity với M2: hậu tố d/vnd, bỏ qua ví is_archived và chặn invalid Date trong localParts', async () => {
+      const token = createFakeJwt()
       const dRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'cơm trưa 35000d' })
       expect(dRes.status).toBe(200)
       expect(dRes.body.data.amount).toBe(35000)
 
       const vndRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'trà sữa 45.000 vnd' })
       expect(vndRes.status).toBe(200)
       expect(vndRes.body.data.amount).toBe(45000)
@@ -680,6 +771,7 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
       ]
       const archivedRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'cafe 35k Ví Bí Mật', wallets })
       expect(archivedRes.status).toBe(200)
       expect(archivedRes.body.data.wallet).toBeNull()
@@ -687,6 +779,7 @@ describe('SpendWise Backend Express API (Security, Auth, Rate Limit & Finance)',
 
       const activeRes = await request(app)
         .post('/api/quick-entry/parse')
+        .set('Authorization', `Bearer ${token}`)
         .send({ text: 'cafe 35k Ví Công Ty', wallets })
       expect(activeRes.status).toBe(200)
       expect(activeRes.body.data.wallet).toBe('Ví Công Ty')
