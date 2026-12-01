@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   signUp,
@@ -101,13 +101,54 @@ export const RegisterPage = () => {
     }
   }
 
+  const oauthFallbackTimerRef = useRef(null)
+
+  useEffect(() => {
+    const handlePageShow = () => {
+      if (oauthFallbackTimerRef.current) {
+        window.clearTimeout(oauthFallbackTimerRef.current)
+        oauthFallbackTimerRef.current = null
+      }
+      setOauthLoading(false)
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow)
+      if (oauthFallbackTimerRef.current) {
+        window.clearTimeout(oauthFallbackTimerRef.current)
+      }
+    }
+  }, [])
+
   const handleGoogleRegister = async () => {
     setOauthLoading(true)
     setErrorMsg('')
 
     try {
-      const { error } = await signInWithGoogle('/')
+      const { data, error } = await signInWithGoogle('/')
       if (error) throw error
+
+      const isEmbeddedPreview = (() => {
+        try {
+          return window.self !== window.top || window.location.protocol === 'about:'
+        } catch {
+          return true
+        }
+      })()
+
+      if (isEmbeddedPreview && data?.url) {
+        window.open(data.url, '_blank', 'noopener,noreferrer')
+      }
+
+      if (oauthFallbackTimerRef.current) {
+        window.clearTimeout(oauthFallbackTimerRef.current)
+      }
+      oauthFallbackTimerRef.current = window.setTimeout(() => {
+        setOauthLoading(false)
+        setErrorMsg(
+          'Không thể chuyển hướng sang Google từ khung xem trước này. Vui lòng mở ứng dụng bằng trình duyệt ngoài (Chrome/Edge) để đăng ký với Google.'
+        )
+      }, 3500)
     } catch (err) {
       setErrorMsg(mapAuthError(err, 'oauth'))
       setOauthLoading(false)

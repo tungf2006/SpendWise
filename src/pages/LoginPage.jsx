@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { signIn, signInWithGoogle, resendConfirmationEmail } from '@/services/authService'
 import { mapAuthError } from '@/utils/authErrors'
@@ -79,14 +79,55 @@ export const LoginPage = () => {
     }
   }
 
+  const oauthFallbackTimerRef = useRef(null)
+
+  useEffect(() => {
+    const handlePageShow = () => {
+      if (oauthFallbackTimerRef.current) {
+        window.clearTimeout(oauthFallbackTimerRef.current)
+        oauthFallbackTimerRef.current = null
+      }
+      setOauthLoading(false)
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow)
+      if (oauthFallbackTimerRef.current) {
+        window.clearTimeout(oauthFallbackTimerRef.current)
+      }
+    }
+  }, [])
+
   const handleGoogleLogin = async () => {
     setOauthLoading(true)
     setErrorMsg('')
     setInfoMsg('')
 
     try {
-      const { error } = await signInWithGoogle(redirectPath)
+      const { data, error } = await signInWithGoogle(redirectPath)
       if (error) throw error
+
+      const isEmbeddedPreview = (() => {
+        try {
+          return window.self !== window.top || window.location.protocol === 'about:'
+        } catch {
+          return true
+        }
+      })()
+
+      if (isEmbeddedPreview && data?.url) {
+        window.open(data.url, '_blank', 'noopener,noreferrer')
+      }
+
+      if (oauthFallbackTimerRef.current) {
+        window.clearTimeout(oauthFallbackTimerRef.current)
+      }
+      oauthFallbackTimerRef.current = window.setTimeout(() => {
+        setOauthLoading(false)
+        setErrorMsg(
+          'Không thể chuyển hướng sang trang đăng nhập Google từ khung xem trước này. Vui lòng mở ứng dụng bằng trình duyệt ngoài (Chrome/Edge) hoặc dùng nút Đăng nhập 1-Click tài khoản Demo.'
+        )
+      }, 3500)
     } catch (err) {
       setErrorMsg(mapAuthError(err, 'oauth'))
       setOauthLoading(false)
