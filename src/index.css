@@ -337,3 +337,59 @@ html.dark select option {
   background-color: var(--sw-surface-l1);
   color: var(--sw-text-primary);
 }
+
+
+/* ============================================================================
+   Neo-Banking Editorial Extensions (Emerald Vault & Obsidian — PR #54)
+   ============================================================================ */
+:root {
+  --bg-canvas: #F4F5F0;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #ECEEE8;
+  --ink-primary: #0F1A17;
+  --ink-muted: #52605B;
+  --brand-emerald: #0B6E57;
+  --brand-emerald-bright: #10B981;
+  --accent-brass: #B45309;
+  --semantic-danger: #BE123C;
+  --border-hairline: rgba(15, 26, 23, 0.09);
+}
+
+html.dark {
+  --bg-canvas: #090D11;
+  --bg-surface: #10171E;
+  --bg-elevated: #16202A;
+  --ink-primary: #F1F5F3;
+  --ink-muted: #90A39C;
+  --brand-emerald: #10B981;
+  --brand-emerald-bright: #34D399;
+  --accent-brass: #F59E0B;
+  --semantic-danger: #FB7185;
+  --border-hairline: rgba(241, 245, 243, 0.09);
+}
+
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv02" 1;
+}
+
+.editorial-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  @apply rounded-3xl shadow-soft-sm transition-colors duration-200;
+}
+
+.vault-surface {
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0) 56%),
+    radial-gradient(85% 90% at 0% 100%, rgba(217, 119, 6, 0.14) 0%, rgba(217, 119, 6, 0) 55%),
+    linear-gradient(145deg, #07221B 0%, #0B1B17 52%, #091316 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vault-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Sidebar } from './Sidebar'
 import { Navbar } from './Navbar'
 import { BottomNav } from './BottomNav'
 import { AiChatWidget } from '@/components/ai/AiChatWidget'
@@ -7,17 +8,40 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { supabase } from '@/lib/supabaseClient'
 import { checkAndGenerateRecurringTransactions } from '@/services/recurringService'
 import { startNotificationAutoSync } from '@/services/notificationService'
+
+const SIDEBAR_STORAGE_KEY = 'spendwise_sidebar_collapsed'
+
 /**
  * Layout chung của toàn bộ ứng dụng SpendWise (AppLayout)
- * Phụ trách: TV2 (Hồ Nguyên Văn)
+ * Kiến trúc: Collapsible Sidebar Rail (Desktop) + Minimal Top Command Bar + Floating Bottom Dock (Mobile)
  */
 export const AppLayout = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const [dbStatus, setDbStatus] = useState({ checking: true, connected: false, message: '' })
   const [showAiChat, setShowAiChat] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+
   const quickEntryTimerRef = useRef(null)
   const quickEntryRafRef = useRef(null)
+
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -67,6 +91,18 @@ export const AppLayout = () => {
     quickEntryRafRef.current = window.requestAnimationFrame(tryFocusQuickEntry)
   }, [navigate])
 
+  // Global keyboard shortcut Ctrl+K / Cmd+K for Quick Entry
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        handleOpenQuickEntry()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleOpenQuickEntry])
+
   useEffect(() => {
     async function testConnection() {
       try {
@@ -88,67 +124,63 @@ export const AppLayout = () => {
 
     testConnection()
   }, [])
-    useEffect(() => {
-        const checkRecurring = async () => {
-            const { data, error } =
-                await checkAndGenerateRecurringTransactions()
 
-            if (error) {
-                console.error('Lỗi giao dịch định kỳ:', error)
-                return
-            }
+  useEffect(() => {
+    const checkRecurring = async () => {
+      const { data, error } = await checkAndGenerateRecurringTransactions()
 
-            if (data?.generatedCount > 0) {
-                window.dispatchEvent(new Event('spendwise:finance-updated')) // SPENDWISE_UC24_UC25_P0_FIX:layout
-                console.log(
-                    `Đã tạo ${data.generatedCount} giao dịch định kỳ`
-                )
-            }
-        }
+      if (error) {
+        console.error('Lỗi giao dịch định kỳ:', error)
+        return
+      }
 
-        // Kiểm tra ngay khi vào ứng dụng
-        checkRecurring()
+      if (data?.generatedCount > 0) {
+        window.dispatchEvent(new Event('spendwise:finance-updated')) // SPENDWISE_UC24_UC25_P0_FIX:layout
+        console.log(`Đã tạo ${data.generatedCount} giao dịch định kỳ`)
+      }
+    }
 
-        // Kiểm tra định kỳ mỗi giờ khi ứng dụng mở
-        const intervalId = setInterval(
-            checkRecurring,
-            60 * 60 * 1000
-        )
+    checkRecurring()
 
-        // Kiểm tra lại khi quay về tab ứng dụng
-        const handleVisibilityChange = () => {
-            if (!document.hidden) checkRecurring()
-        }
+    const intervalId = setInterval(checkRecurring, 60 * 60 * 1000)
 
-        document.addEventListener(
-            'visibilitychange',
-            handleVisibilityChange
-        )
+    const handleVisibilityChange = () => {
+      if (!document.hidden) checkRecurring()
+    }
 
-        return () => {
-            clearInterval(intervalId)
-            document.removeEventListener(
-                'visibilitychange',
-                handleVisibilityChange
-            )
-        }
-    }, [])
-    useEffect(() => startNotificationAutoSync({ intervalMs: 300000, daysAhead: 3 }), [])
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [])
+
+  useEffect(() => startNotificationAutoSync({ intervalMs: 300000, daysAhead: 3 }), [])
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-500 selection:text-white transition-colors overflow-x-clip">
-      {/* Floating Island Navbar */}
-      <Navbar
+    <div className="min-h-screen bg-[#F4F5F0] dark:bg-[#090D11] text-[#0F1A17] dark:text-[#F1F5F3] flex font-sans selection:bg-brand-600 selection:text-white transition-colors overflow-x-clip">
+      {/* Desktop Collapsible Sidebar */}
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={handleToggleSidebar}
         dbStatus={dbStatus}
         onOpenAiChat={() => setShowAiChat(true)}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 pb-28 lg:pb-12 transition-all">
-        <ErrorBoundary resetKey={location.pathname}>
-          <Outlet />
-        </ErrorBoundary>
-      </main>
+      {/* Right Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Navbar
+          onOpenAiChat={() => setShowAiChat(true)}
+          onOpenQuickEntry={handleOpenQuickEntry}
+        />
+
+        <main className="flex-1 max-w-[1280px] w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-28 lg:pb-12">
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
+        </main>
+      </div>
 
       {/* Mobile Floating Dock Navigation */}
       <BottomNav onOpenQuickEntry={handleOpenQuickEntry} />
@@ -161,4 +193,5 @@ export const AppLayout = () => {
     </div>
   )
 }
+
 export default AppLayout

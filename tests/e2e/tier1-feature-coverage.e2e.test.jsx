@@ -1043,10 +1043,12 @@ describe('Tier 1 — Feature 12: NOTI_QR (UC25–UC26)', () => {
     expect(qrHtml).toContain('VietQR')
   })
 
-  it('UC25: NotificationBell renders inside Navbar header (R2 #3)', () => {
+  it('UC25: NotificationBell renders inside Navbar header (R2 #3)', async () => {
+    const { Sidebar } = await import('@/components/layout/Sidebar')
     const navHtml = renderWithRouter(React.createElement(Navbar), { route: '/' })
+    const sideHtml = renderWithRouter(React.createElement(Sidebar), { route: '/' })
     expect(navHtml).toContain('aria-label="Thông báo"')
-    expect(navHtml).toContain('/categories')
+    expect(sideHtml).toContain('/categories')
   })
 })
 
@@ -1054,8 +1056,9 @@ describe('Tier 1 — Feature 12: NOTI_QR (UC25–UC26)', () => {
 // 13. CROSS-CUTTING (Nav, Theme, ErrorBoundary, PWA) — 5 tests
 // ============================================================================
 describe('Tier 1 — Feature 13: Cross-Cutting (Nav, Theme, ErrorBoundary, PWA)', () => {
-  it('NAV: Navbar exposes all 9 primary links + /profile and marks active route with aria-current="page"', () => {
-    const html = renderWithRouter(React.createElement(Navbar), { route: '/categories' })
+  it('NAV: Sidebar exposes all 9 primary links + /profile and marks active route with aria-current="page"', async () => {
+    const { Sidebar } = await import('@/components/layout/Sidebar')
+    const html = renderWithRouter(React.createElement(Sidebar), { route: '/categories' })
     for (const p of ['/', '/transactions', '/wallets', '/categories', '/budgets', '/reports', '/goals', '/recurring', '/bill-split', '/profile']) {
       expect(html).toContain(`href="${p}"`)
     }

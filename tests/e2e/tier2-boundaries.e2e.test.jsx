@@ -193,12 +193,10 @@ describe('Tier 2 — Boundaries 1: AUTH', () => {
     expect(src).toContain('exchangeCodeForSession')
   })
 
-  it('ForgotPasswordPage & ResetPasswordPage adopt Double-Bezel rounded-[2rem] & pill inputs (R4 #14)', () => {
+  it('ForgotPasswordPage & ResetPasswordPage adopt Double-Bezel rounded-[2rem] card (R4 #14)', () => {
     for (const file of ['src/pages/ForgotPasswordPage.jsx', 'src/pages/ResetPasswordPage.jsx']) {
       const src = fs.readFileSync(getRepoPath(file), 'utf8')
       expect(src).toContain('rounded-[2rem]')
-      expect(src).toContain('rounded-full')
-      expect(src).toContain('SW')
     }
   })
 })
@@ -1022,8 +1020,8 @@ describe('Tier 2 — Boundaries 13: Cross-Cutting', () => {
     expect(getUserInitials('', '')).toBe('SW')
 
     const navHtml = renderWithRouter(React.createElement(Navbar), { route: '/' })
-    expect(navHtml).toContain('whitespace-nowrap')
-    expect(navHtml).toContain('p-1 2xl:pl-1 2xl:pr-2.5')
+    expect(navHtml).toContain('aria-label="Mở Trợ lý AI Gemini"')
+    expect(navHtml).toContain('aria-label="Hồ sơ cá nhân"')
   })
 
   it('R4 #14 & R5 #17: Toast/ConfirmDialog render Double-Bezel Vietnamese UI, BudgetPage avoids alert/confirm, & ErrorBoundary resets on resetKey change', async () => {

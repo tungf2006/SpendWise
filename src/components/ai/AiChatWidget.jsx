@@ -126,32 +126,31 @@ export const AiChatWidget = ({ isOpen, onClose }) => {
       onClick={handleBackdropClick}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm transition-all duration-300"
     >
-      {/* Khung chat thiết kế Double-Bezel cao cấp */}
-      <div className="w-full sm:max-w-xl h-[85vh] sm:h-[650px] bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-[2rem] p-1.5 shadow-2xl ring-1 ring-black/5 dark:ring-white/10 flex flex-col overflow-hidden animate-slide-up">
-        <div className="flex-1 bg-slate-50 dark:bg-[#0B0F19] rounded-t-[calc(2rem-0.375rem)] sm:rounded-[calc(2rem-0.375rem)] flex flex-col overflow-hidden border border-slate-200/60 dark:border-slate-800">
+      <div className="w-full sm:max-w-xl h-[85vh] sm:h-[650px] bg-white dark:bg-[#10171E] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#0F1A17]/[0.1] dark:border-white/[0.1] flex flex-col overflow-hidden animate-slide-up">
+        <div className="flex-1 bg-[#F4F5F0] dark:bg-[#090D11] flex flex-col overflow-hidden">
           {/* Header */}
-          <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="px-5 py-4 bg-[#07221B] text-white border-b border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-slate-900 dark:bg-brand-600 text-white flex items-center justify-center shadow-md">
-                <Sparkles className="w-5 h-5 text-amber-300" strokeWidth={1.5} />
+              <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 text-white flex items-center justify-center">
+                <Sparkles className="w-5 h-5 text-brass-400" strokeWidth={1.75} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 id="ai-chat-title" className="font-display font-bold text-slate-900 dark:text-slate-100 text-sm">
+                  <h3 id="ai-chat-title" className="font-display font-bold text-white text-sm">
                     Trợ lý AI Gemini
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold text-[10px] tracking-wide border border-emerald-200/60 dark:border-emerald-800/60">
-                    Live Context
+                  <span className="px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-200 font-semibold text-[10px] border border-brand-400/30">
+                    Dữ liệu trực tiếp
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Tư vấn tài chính cá nhân dựa trên dữ liệu thực tế</p>
+                <p className="text-[11px] text-emerald-100/70">Tư vấn tài chính cá nhân dựa trên sổ thu chi thực tế</p>
               </div>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Đóng khung chat"
             >
               <X className="w-4 h-4" />
@@ -159,15 +158,15 @@ export const AiChatWidget = ({ isOpen, onClose }) => {
           </div>
 
           {/* Quick Reply Chips */}
-          <div className="px-4 py-2 bg-slate-100/60 dark:bg-slate-900/70 border-b border-slate-200/40 dark:border-slate-800 flex items-center gap-2 overflow-x-auto scrollbar-none">
-            <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 whitespace-nowrap pl-1">Gợi ý:</span>
+          <div className="px-4 py-2.5 bg-white dark:bg-[#10171E] border-b border-[#0F1A17]/[0.07] dark:border-white/[0.07] flex items-center gap-2 overflow-x-auto scrollbar-none">
+            <span className="text-[11px] font-semibold text-[#52605B] dark:text-[#90A39C] whitespace-nowrap pl-0.5">Hỏi nhanh:</span>
             {QUICK_REPLY_CHIPS.map((chip) => (
               <button
                 key={chip}
                 type="button"
                 onClick={() => handleSend(chip)}
                 disabled={isLoading}
-                className="whitespace-nowrap px-3 py-1 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-900 dark:hover:bg-brand-600 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-medium border border-slate-200 dark:border-slate-700 shadow-sm transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#F4F5F0] dark:bg-[#16202A] hover:bg-[#07221B] dark:hover:bg-brand-600 hover:text-white text-[#23332E] dark:text-[#D5DFDB] text-xs font-medium border border-[#0F1A17]/[0.08] dark:border-white/[0.08] transition-colors active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {chip}
               </button>
@@ -182,28 +181,28 @@ export const AiChatWidget = ({ isOpen, onClose }) => {
                 className={`flex items-start gap-2.5 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
               >
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
+                  className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${
                     msg.sender === 'user'
                       ? 'bg-brand-600 text-white'
-                      : 'bg-slate-900 dark:bg-slate-800 text-amber-300'
+                      : 'bg-[#07221B] dark:bg-[#16202A] text-brass-400'
                   }`}
                 >
                   {msg.sender === 'user' ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
                 </div>
 
                 <div
-                  className={`max-w-[82%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm ${
+                  className={`max-w-[82%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-soft-sm ${
                     msg.sender === 'user'
-                      ? 'bg-slate-900 dark:bg-brand-600 text-white rounded-tr-none'
+                      ? 'bg-[#07221B] dark:bg-brand-600 text-white rounded-tr-sm'
                       : msg.isError
-                      ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/70 rounded-tl-none'
-                      : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-slate-800 rounded-tl-none'
+                      ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/70 rounded-tl-sm'
+                      : 'bg-white dark:bg-[#10171E] text-[#0F1A17] dark:text-[#F1F5F3] border border-[#0F1A17]/[0.08] dark:border-white/[0.08] rounded-tl-sm'
                   }`}
                 >
                   <div className="whitespace-pre-wrap">{renderFormattedMessage(msg.text)}</div>
                   <div
-                    className={`mt-1 text-[9px] ${
-                      msg.sender === 'user' ? 'text-slate-300 text-right' : 'text-slate-400 dark:text-slate-500'
+                    className={`mt-1 text-[10px] num-tabular ${
+                      msg.sender === 'user' ? 'text-emerald-200/80 text-right' : 'text-[#7B8A84] dark:text-[#7D918A]'
                     }`}
                   >
                     {msg.timestamp
@@ -216,12 +215,12 @@ export const AiChatWidget = ({ isOpen, onClose }) => {
 
             {isLoading && (
               <div className="flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-slate-900 dark:bg-slate-800 text-amber-300 flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-xl bg-[#07221B] dark:bg-[#16202A] text-brass-400 flex items-center justify-center shrink-0">
                   <Bot className="w-3.5 h-3.5" />
                 </div>
-                <div className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl rounded-tl-none px-4 py-3 shadow-sm flex items-center gap-2">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-600 dark:text-brand-500" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400">AI đang phân tích tài chính của bạn...</span>
+                <div className="bg-white dark:bg-[#10171E] border border-[#0F1A17]/[0.08] dark:border-white/[0.08] rounded-2xl rounded-tl-sm px-4 py-3 shadow-soft-sm flex items-center gap-2">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-600 dark:text-brand-400" />
+                  <span className="text-xs text-[#52605B] dark:text-[#90A39C]">AI đang phân tích tài chính của bạn...</span>
                 </div>
               </div>
             )}
@@ -229,7 +228,7 @@ export const AiChatWidget = ({ isOpen, onClose }) => {
           </div>
 
           {/* Input Footer */}
-          <div className="p-3 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+          <div className="p-3 bg-white dark:bg-[#10171E] border-t border-[#0F1A17]/[0.08] dark:border-white/[0.08] flex items-center gap-2">
             <input
               type="text"
               value={inputValue}
@@ -237,14 +236,14 @@ export const AiChatWidget = ({ isOpen, onClose }) => {
               onKeyDown={handleKeyDown}
               placeholder="Hỏi Gemini về chi tiêu, ngân sách, số dư..."
               disabled={isLoading}
-              className="flex-1 bg-slate-100/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-4 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+              className="flex-1 bg-[#F4F5F0] dark:bg-[#16202A] border border-[#0F1A17]/[0.1] dark:border-white/[0.1] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-[#0F1A17] dark:text-[#F1F5F3] placeholder:text-[#7B8A84] focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-600 transition-all"
             />
 
             <button
               type="button"
               onClick={() => handleSend()}
               disabled={!inputValue.trim() || isLoading}
-              className="w-10 h-10 rounded-full bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 dark:hover:bg-brand-500 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white flex items-center justify-center shadow-sm transition-all duration-200 active:scale-95 shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[#07221B] dark:bg-brand-600 hover:bg-[#0B3328] dark:hover:bg-brand-500 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white flex items-center justify-center shadow-soft-sm transition-colors active:scale-95 shrink-0 cursor-pointer"
               aria-label="Gửi tin nhắn"
             >
               <Send className="w-4 h-4" />

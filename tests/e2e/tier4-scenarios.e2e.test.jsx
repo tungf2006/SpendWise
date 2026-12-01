@@ -79,7 +79,6 @@ import {
 } from '@/services/notificationService'
 import { generateVietQrUrl, splitBill } from '@/services/vietqrService'
 
-import { Navbar } from '@/components/layout/Navbar'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { DashboardPage } from '@/pages/DashboardPage'
 import ForgotPasswordPage from '@/pages/ForgotPasswordPage'
@@ -423,13 +422,14 @@ describe('Tier 4 — Real-World End-to-End Application Scenarios (8 Scenarios)',
 
   it('Scenario 7: UI Shell, Dark/Light Theme, ErrorBoundary & Code-Splitting Flow', async () => {
     // 1. SSR checks across Navbar, BottomNav, DashboardPage, ForgotPasswordPage, ResetPasswordPage
-    const navHtml = renderWithRouter(React.createElement(Navbar), { route: '/categories' })
+    const { Sidebar } = await import('@/components/layout/Sidebar')
+    const sideHtml = renderWithRouter(React.createElement(Sidebar), { route: '/categories' })
     const bottomHtml = renderWithRouter(React.createElement(BottomNav), { route: '/' })
     const dashHtml = renderWithRouter(React.createElement(DashboardPage), { route: '/' })
     const forgotHtml = renderWithRouter(React.createElement(ForgotPasswordPage), { route: '/forgot-password' })
     const resetHtml = renderWithRouter(React.createElement(ResetPasswordPage), { route: '/reset-password' })
 
-    expect(navHtml).toContain('/categories')
+    expect(sideHtml).toContain('/categories')
     expect(bottomHtml).toContain('Thêm')
     expect(dashHtml).toContain('rounded-[2.25rem]')
     expect(forgotHtml).toContain('rounded-[2rem]')

@@ -148,19 +148,11 @@ BẮT BUỘC dùng thống nhất khi đặt tên code và hiển thị giao di�
 
 ---
 
-## 8. QUY CHUẨN THIẾT KẾ UI/UX (Awwwards / Apple-tier)
-- **Typography:** `Plus Jakarta Sans` (Nội dung) + `Outfit` (Số tiền & Tiêu đề, kèm `.font-money` với `tabular-nums`).
-- **Hệ thống Bề mặt 4 tầng & Màu sắc (`--sw-*` trong `src/index.css`):**
-  - *Light Mode (Crisp Alabaster & Deep Pine):* Nền L0 `#F8FAFC` kết hợp `.sw-ambient-bg` radial glow nhẹ, L1 `#F1F5F9`, L2/L3 `#FFFFFF`, Accent `#047857`.
-  - *Dark Mode (Layered Obsidian Slate & Jade Mint):* Nền L0 `#0B0F19` + ambient radial glow + `.sw-noise-overlay`, L1 `#111827`, L2 `#161F30`, L3 `#1E293B` kèm top rim lighting (`--sw-rim-top`), Accent `#10B981`. Tuyệt đối không dùng đen phẳng `#000000` hay dark-slab cố định trên Light Mode.
-- **Cấu trúc thẻ Double-Bezel & UI Primitives (`src/components/ui/`):**
-  - `SurfaceCard` (`bezel`, `hero`, `elevated`, `inset`), `AppModal` (`bezel` & `sheet` với `AnimatePresence` + focus trap), `FormControls` (`FormField`, `TextInput`, `SelectField`/`CustomSelect`), `SkeletonCard` (`.sw-shimmer` GPU), `EmptyState`.
-  - Biểu đồ Chart.js đồng bộ Light/Dark qua `src/utils/chartTheme.js` (`applyDoughnutDatasetTheme`, `getDoughnutThemeOptions`, `getBarThemeOptions`).
-- **Hệ thống Chuyển động (`motion` v14 + `src/utils/motionTokens.js`):**
-  - Toàn app bọc `<MotionConfig reducedMotion="user">` và `<LazyMotion features={domMax} strict>` tại `src/App.jsx`; mọi component dùng `* as m from 'motion/react-m'`.
-  - Primitives tại `src/components/ui/MotionPrimitives.jsx`: `PageTransition`, `StaggerList`, `StaggerItem`, `TactileButton`, `AnimatedCounter`, `AnimatedProgressBar` (GPU `scaleX`), `SegmentedPill` (`layoutId`).
-- **Navigation:** Floating Island Navbar (`layoutId="desktop-nav-pill"`) trên Desktop + Floating Dock `BottomNav` (`layoutId="mobile-nav-pill"`) ở đáy màn hình Mobile kèm sheet `"Tất cả chức năng"`.
-- **Nút bấm:** Pill-shaped `rounded-full` với Button-in-Button trailing icon, touch target `>= 44px` trên mobile và `focus-visible` ring đầy đủ.
+## 8. QUY CHUẨN THIẾT KẾ UI/UX (Neo-Banking Editorial — Emerald Vault & Obsidian)
+- **Thẩm mỹ & Bảng màu:** Nền sáng Warm Ivory Slate (`#F4F5F0`) / nền tối Deep Obsidian (`#090D11` & card `#10171E`), thương hiệu chính **Emerald Vault** (`#0B6E57` / `#10B981`) kết hợp điểm nhấn **Warm Brass** (`#B45309` / `#F59E0B`) và hệ biến `--sw-*` tương thích đầy đủ các UI Primitives (`src/components/ui/`, `motion` v14).
+- **Typography:** `Plus Jakarta Sans` (Nội dung) + `Outfit` (Số tiền & Tiêu đề) + bắt buộc `tabular-nums` (`.num-tabular` / `.font-money`) và chuẩn `formatMoneyInput` / `parseMoneyInput` tự động phân tách hàng nghìn cho toàn bộ ô nhập số tiền.
+- **Bố cục & Điều hướng:** Desktop (`>= 1024px`) dùng **Collapsible Sidebar Rail** (`src/components/layout/Sidebar.jsx` + `navItems.js`) kết hợp **Minimal Top Command Bar** (`Navbar.jsx`, phím tắt `Ctrl+K` nhảy vào Quick Entry); Mobile dùng **Floating Bottom Dock** (`BottomNav.jsx`) + Drawer mở rộng; Auth tích hợp **Google OAuth PKCE**, `PasswordStrengthMeter`, `SecuritySettingsPage` và `AuthShell.jsx`.
+- **Điểm nhấn Dashboard:** **Asymmetric Bento Grid** với thẻ **Safe-to-Spend Emerald Vault Hero** tích hợp **SVG Semi-Arc Health Gauge** đặt cạnh **Quick Entry Command Deck** (có mẫu câu thử nhanh & live parsed badges), hỗ trợ `prefers-reduced-motion` và chuẩn tương phản WCAG 4.5:1.
 
 ---
 
