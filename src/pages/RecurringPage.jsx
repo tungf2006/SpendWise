@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Toast } from '@/components/common/Toast'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
-import { formatCurrency } from '@/utils/formatCurrency'
+import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/formatCurrency'
 import {
   getRecurringRules,
   createRecurringRule,
@@ -487,9 +487,9 @@ export const RecurringPage = () => {
                 </div>
                 <div>
                   <label htmlFor="recurring-amount" className={labelClass}>Số tiền (VNĐ)</label>
-                  <input id="recurring-amount" type="number" required min="0.01" step="0.01"
-                    value={form.amount} onChange={(event) => changeField('amount', event.target.value)}
-                    placeholder="Ví dụ: 250000" className={fieldClass} />
+                  <input id="recurring-amount" type="text" inputMode="numeric" required
+                    value={formatMoneyInput(form.amount)} onChange={(event) => changeField('amount', parseMoneyInput(event.target.value))}
+                    placeholder="Ví dụ: 250.000" className={`${fieldClass} num-tabular`} />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

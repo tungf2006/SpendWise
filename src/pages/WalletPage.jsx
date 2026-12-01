@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Toast } from '@/components/common/Toast'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
-import { formatCurrency } from '@/utils/formatCurrency'
+import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/formatCurrency'
 import { getWallets, createWallet, updateWallet, transferFunds, archiveWallet } from '@/services/walletService'
 import { 
   Wallet, 
@@ -279,7 +279,7 @@ export const WalletPage = () => {
               type="button"
               onClick={handleOpenTransferModal}
               disabled={wallets.length < 2}
-              className="px-3.5 py-2 rounded-full bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-200/80 shadow-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="h-10 px-3.5 rounded-xl bg-white dark:bg-[#10171E] hover:bg-[#ECEEE8] dark:hover:bg-[#16202A] text-[#23332E] dark:text-[#D5DFDB] text-xs font-semibold flex items-center gap-1.5 border border-[#0F1A17]/[0.1] dark:border-white/[0.1] shadow-soft-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
               <span>Chuyển tiền nội bộ</span>
@@ -287,7 +287,7 @@ export const WalletPage = () => {
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 rounded-full bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 dark:hover:bg-brand-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-soft-sm transition-transform active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+              className="h-10 px-4 rounded-xl bg-[#07221B] dark:bg-brand-600 hover:bg-[#0B3328] dark:hover:bg-brand-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-soft-sm transition-colors active:scale-[0.99] cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Thêm ví mới</span>
@@ -314,93 +314,88 @@ export const WalletPage = () => {
         </div>
       )}
 
-      {/* Total Balance Card */}
-      <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10">
-        <div className="rounded-[calc(2rem-0.5rem)] bg-gradient-to-r from-slate-900 to-slate-800 p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-xs text-slate-400 uppercase tracking-widest font-semibold block mb-1">
-              Tổng số dư tất cả các ví
-            </span>
-            <span className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight">
-              {formatCurrency(totalBalance)}
-            </span>
-          </div>
+      {/* Total Balance Vault Card */}
+      <div className="vault-surface rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden shadow-vault flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="absolute inset-0 vault-grid-pattern pointer-events-none" aria-hidden="true" />
+        <div className="relative z-10">
+          <span className="text-xs text-emerald-200/75 font-medium block mb-1.5">
+            Tổng số dư tất cả các ví
+          </span>
+          <span className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight num-tabular">
+            {formatCurrency(totalBalance)}
+          </span>
+        </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-emerald-300 text-xs font-semibold border border-white/10 self-start sm:self-auto">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>{wallets.length} nguồn tiền hoạt động</span>
-          </div>
+        <div className="relative z-10 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.08] border border-white/12 text-brand-200 text-xs font-semibold self-start sm:self-auto">
+          <TrendingUp className="w-3.5 h-3.5 text-brand-300" />
+          <span className="num-tabular">{wallets.length} nguồn tiền đang hoạt động</span>
         </div>
       </div>
 
       {/* Wallets Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {loading ? (
-          <div className="col-span-3 py-12 text-center text-xs text-slate-400">
+          <div className="col-span-3 py-12 text-center text-xs text-[#7B8A84]">
             <Loader2 className="w-6 h-6 animate-spin text-brand-600 mx-auto mb-2" />
             <span>Đang tải danh sách ví...</span>
           </div>
         ) : wallets.length === 0 ? (
-          <div className="col-span-3 py-12 text-center text-xs text-slate-400 bg-white rounded-3xl border border-slate-100">
-            Bạn chưa có ví nào. Hãy nhấn "Thêm ví mới" ở trên để bắt đầu!
+          <div className="col-span-3 py-12 text-center text-xs text-[#52605B] dark:text-[#90A39C] editorial-card">
+            Bạn chưa có ví nào. Hãy nhấn &quot;Thêm ví mới&quot; ở trên để bắt đầu!
           </div>
         ) : (
           wallets.map((w) => (
             <div
               key={w.id}
-              className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5 dark:ring-white/10 hover:shadow-soft-xl transition-all"
+              className="editorial-card p-5 hover:border-brand-600/40 dark:hover:border-brand-500/40 flex flex-col justify-between h-full"
             >
-              <div className="rounded-[calc(2rem-0.5rem)] bg-white p-5 border border-slate-100 flex flex-col justify-between h-full">
-                
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm"
-                      style={{ backgroundColor: w.color || '#3B82F6' }}
-                    >
-                      {w.type === 'bank' ? (
-                        <CreditCard className="w-5 h-5" />
-                      ) : w.type === 'ewallet' ? (
-                        <Smartphone className="w-5 h-5" />
-                      ) : (
-                        <Wallet className="w-5 h-5" />
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="font-display font-bold text-sm text-slate-900">{w.name}</h4>
-                      <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                        {w.type === 'cash' ? 'Tiền mặt' : w.type === 'bank' ? 'Ngân hàng' : 'Ví điện tử'}
-                      </span>
-                    </div>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-soft-sm shrink-0"
+                    style={{ backgroundColor: w.color || '#0B6E57' }}
+                  >
+                    {w.type === 'bank' ? (
+                      <CreditCard className="w-5 h-5" />
+                    ) : w.type === 'ewallet' ? (
+                      <Smartphone className="w-5 h-5" />
+                    ) : (
+                      <Wallet className="w-5 h-5" />
+                    )}
                   </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditModal(w)}
-                      className="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 flex items-center justify-center transition-colors cursor-pointer"
-                      title="Sửa ví"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setArchiveTargetId(w.id)}
-                      className="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
-                      title="Ẩn ví"
-                    >
-                      <Archive className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="min-w-0">
+                    <h4 className="font-display font-bold text-sm text-[#0F1A17] dark:text-[#F1F5F3] truncate">{w.name}</h4>
+                    <span className="text-xs text-[#52605B] dark:text-[#90A39C]">
+                      {w.type === 'cash' ? 'Tiền mặt' : w.type === 'bank' ? 'Ngân hàng' : 'Ví điện tử'}
+                    </span>
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-baseline justify-between">
-                  <span className="text-[11px] text-slate-400 font-medium">Số dư hiện tại</span>
-                  <span className="font-display font-black text-lg text-slate-900 tracking-tight">
-                    {formatCurrency(w.balance)}
-                  </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditModal(w)}
+                    className="w-8 h-8 rounded-lg hover:bg-[#ECEEE8] dark:hover:bg-[#16202A] text-[#52605B] dark:text-[#90A39C] hover:text-brand-700 dark:hover:text-brand-400 flex items-center justify-center transition-colors cursor-pointer"
+                    title="Sửa ví"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArchiveTargetId(w.id)}
+                    className="w-8 h-8 rounded-lg hover:bg-[#ECEEE8] dark:hover:bg-[#16202A] text-[#52605B] dark:text-[#90A39C] hover:text-[#0F1A17] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    title="Ẩn ví"
+                  >
+                    <Archive className="w-3.5 h-3.5" />
+                  </button>
                 </div>
+              </div>
 
+              <div className="mt-6 pt-4 border-t border-[#0F1A17]/[0.07] dark:border-white/[0.07] flex items-baseline justify-between">
+                <span className="text-xs text-[#7B8A84]">Số dư hiện tại</span>
+                <span className="font-display font-extrabold text-lg text-[#0F1A17] dark:text-[#F1F5F3] tracking-tight num-tabular">
+                  {formatCurrency(w.balance)}
+                </span>
               </div>
             </div>
           ))
@@ -707,14 +702,13 @@ export const WalletPage = () => {
                   Số tiền chuyển (VNĐ)
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   required
-                  min="1"
-                  step="1000"
-                  value={transferAmount}
-                  onChange={(e) => setTransferAmount(e.target.value)}
-                  placeholder="VD: 500000"
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-full text-sm font-display font-bold text-slate-900 dark:text-slate-100"
+                  value={formatMoneyInput(transferAmount)}
+                  onChange={(e) => setTransferAmount(parseMoneyInput(e.target.value))}
+                  placeholder="VD: 500.000"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-full text-sm font-display font-bold num-tabular text-slate-900 dark:text-slate-100"
                 />
               </div>
 

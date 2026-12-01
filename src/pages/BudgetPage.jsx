@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Toast } from '@/components/common/Toast'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
-import { formatCurrency } from '@/utils/formatCurrency'
+import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/formatCurrency'
 import { getBudgetProgress, setBudget, updateBudget, deleteBudget } from '@/services/budgetService'
 import { getCategories } from '@/services/categoryService'
 import {
@@ -196,9 +196,8 @@ export const BudgetPage = () => {
         description="Đặt hạn mức chi tiêu cho từng danh mục và theo dõi tiến độ qua 3 mức: An toàn (<80%), Sắp vượt (80-99%) và Đã vượt (>=100%)."
         actions={
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-            {/* Month picker */}
-            <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-xs whitespace-nowrap shrink-0">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-1.5 h-10 bg-white dark:bg-[#10171E] px-3 rounded-xl border border-[#0F1A17]/[0.1] dark:border-white/[0.1] shadow-soft-sm text-xs whitespace-nowrap shrink-0">
+              <Calendar className="w-3.5 h-3.5 text-[#7B8A84] shrink-0" />
               <select
                 aria-label="Chọn tháng ngân sách"
                 value={currentMonth}
@@ -206,14 +205,14 @@ export const BudgetPage = () => {
                   setLoading(true)
                   setCurrentMonth(Number(e.target.value))
                 }}
-                className="bg-transparent font-semibold text-slate-700 outline-none whitespace-nowrap"
+                className="bg-transparent font-semibold text-[#23332E] dark:text-[#D5DFDB] outline-none whitespace-nowrap"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <option key={m} value={m}>Tháng {m}</option>
                 ))}
               </select>
             </div>
-            <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-xs whitespace-nowrap shrink-0">
+            <div className="flex items-center gap-1.5 h-10 bg-white dark:bg-[#10171E] px-3 rounded-xl border border-[#0F1A17]/[0.1] dark:border-white/[0.1] shadow-soft-sm text-xs whitespace-nowrap shrink-0">
               <select
                 aria-label="Chọn năm ngân sách"
                 value={currentYear}
@@ -221,7 +220,7 @@ export const BudgetPage = () => {
                   setLoading(true)
                   setCurrentYear(Number(e.target.value))
                 }}
-                className="bg-transparent font-semibold text-slate-700 outline-none whitespace-nowrap"
+                className="bg-transparent font-semibold text-[#23332E] dark:text-[#D5DFDB] outline-none whitespace-nowrap"
               >
                 {YEAR_OPTIONS.map((year) => (
                   <option key={year} value={year}>{year}</option>
@@ -236,7 +235,7 @@ export const BudgetPage = () => {
                 setAmountLimit('')
                 setShowModal(true)
               }}
-              className="px-4 py-2 rounded-full bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 dark:hover:bg-brand-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-soft-sm transition-transform active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+              className="h-10 px-4 rounded-xl bg-[#07221B] dark:bg-brand-600 hover:bg-[#0B3328] dark:hover:bg-brand-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-soft-sm transition-colors active:scale-[0.99] cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Đặt ngân sách</span>
@@ -246,59 +245,56 @@ export const BudgetPage = () => {
       />
 
       {/* Overview Progress Card */}
-      <div className="rounded-[2rem] bg-white/70 p-2 shadow-soft-md ring-1 ring-slate-900/5">
-        <div className="rounded-[calc(2rem-0.5rem)] bg-white p-6 border border-slate-100">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-            <div>
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider block mb-1">
-                Tổng hạn mức tháng {currentMonth}/{currentYear}
+      <div className="editorial-card rounded-[2rem] p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <span className="text-xs text-[#52605B] dark:text-[#90A39C] font-medium block mb-1">
+              Tổng hạn mức tháng {currentMonth}/{currentYear}
+            </span>
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <span className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F1A17] dark:text-[#F1F5F3] num-tabular">
+                {formatCurrency(totalSpent)}
               </span>
-              <div className="flex items-baseline gap-2">
-                <span className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">
-                  {formatCurrency(totalSpent)}
-                </span>
-                <span className="text-xs text-slate-400 font-medium">
-                  / {formatCurrency(totalBudget)}
-                </span>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
-                overallStatus === 'exceeded'
-                  ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
-                  : overallStatus === 'warning'
-                  ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
-                  : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
-              }`}>
-                {overallStatus === 'exceeded' ? (
-                  <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                ) : overallStatus === 'warning' ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                ) : (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                )}
-                <span>Đã dùng {overallPercentage}%</span>
+              <span className="text-xs text-[#7B8A84] font-medium num-tabular">
+                / {formatCurrency(totalBudget)}
               </span>
             </div>
           </div>
 
-          {/* Progress bar */}
-          <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                overallStatus === 'exceeded' ? 'bg-rose-500' : overallStatus === 'warning' ? 'bg-amber-500' : 'bg-emerald-500'
-              }`}
-              style={{ width: `${barWidth}%` }}
-            />
+          <div className="text-left sm:text-right">
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold num-tabular ${
+              overallStatus === 'exceeded'
+                ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
+                : overallStatus === 'warning'
+                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
+                : 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60'
+            }`}>
+              {overallStatus === 'exceeded' ? (
+                <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+              ) : overallStatus === 'warning' ? (
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+              )}
+              <span>Đã dùng {overallPercentage}%</span>
+            </span>
           </div>
+        </div>
+
+        <div className="w-full h-3 bg-[#ECEEE8] dark:bg-[#16202A] rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-500 ${
+              overallStatus === 'exceeded' ? 'bg-rose-500' : overallStatus === 'warning' ? 'bg-amber-500' : 'bg-brand-600 dark:bg-brand-500'
+            }`}
+            style={{ width: `${barWidth}%` }}
+          />
         </div>
       </div>
 
       {/* Category Budgets Grid */}
       <div className="space-y-4">
-        <h3 className="font-display font-bold text-slate-900 text-sm uppercase tracking-wider pl-1">
-          Tiến độ theo từng Danh mục
+        <h3 className="font-display font-bold text-[#0F1A17] dark:text-[#F1F5F3] text-base">
+          Tiến độ theo từng danh mục
         </h3>
 
         {loadError && (
@@ -465,14 +461,13 @@ export const BudgetPage = () => {
                     Hạn mức tối đa trong tháng (VNĐ)
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    min="1"
-                    step="1"
-                    value={amountLimit}
-                    onChange={(e) => setAmountLimit(e.target.value)}
-                    placeholder="VD: 3000000"
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-full text-sm font-display font-bold text-slate-900 dark:text-slate-100"
+                    value={formatMoneyInput(amountLimit)}
+                    onChange={(e) => setAmountLimit(parseMoneyInput(e.target.value))}
+                    placeholder="VD: 3.000.000"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-full text-sm font-display font-bold num-tabular text-slate-900 dark:text-slate-100"
                   />
                 </div>
 
