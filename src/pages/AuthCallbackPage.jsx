@@ -12,105 +12,105 @@ import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react'
  * Trang xử lý OAuth / Email Link Callback (/auth/callback)
  * - Đổi PKCE `code` lấy session (Google OAuth hoặc link xác thực email)
  * - Xác thực `token_hash` + `type` nếu email template dùng token_hash
- * - Hiển thị lỗi thân thiện nếu liên kết đã hết hạn hoặc không hợp lệ
+ * - An toàn với React 19 StrictMode: dùng 1 promise duy nhất trong ref để không gọi
+ *   exchangeCodeForSession 2 lần và vẫn hoàn tất điều hướng sau khi StrictMode remount.
  */
 export default function AuthCallbackPage() {
   const [status, setStatus] = useState('processing') // 'processing' | 'success' | 'error'
   const [errorMessage, setErrorMessage] = useState('')
   const navigate = useNavigate()
-  const processedRef = useRef(false)
+  const callbackPromiseRef = useRef(null)
 
   useEffect(() => {
-    if (processedRef.current) return undefined
-    processedRef.current = true
-
-    let mounted = true
+    let active = true
     let redirectTimer = null
 
-    const finishWithTarget = (target) => {
-      if (!mounted) return
-      setStatus('success')
-      redirectTimer = setTimeout(() => {
-        if (mounted) {
-          navigate(target, { replace: true })
-        }
-      }, 400)
-    }
+    if (!callbackPromiseRef.current) {
+      callbackPromiseRef.current = (async () => {
+        const searchParams = new URLSearchParams(window.location.search)
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
 
-    const handleCallback = async () => {
-      const searchParams = new URLSearchParams(window.location.search)
-      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+        const urlError =
+          searchParams.get('error_description') ||
+          hashParams.get('error_description') ||
+          searchParams.get('error') ||
+          hashParams.get('error')
 
-      const urlError =
-        searchParams.get('error_description') ||
-        hashParams.get('error_description') ||
-        searchParams.get('error') ||
-        hashParams.get('error')
+        const code = searchParams.get('code')
+        const tokenHash = searchParams.get('token_hash')
+        const type = searchParams.get('type') || hashParams.get('type')
+        const nextParam = searchParams.get('next')
 
-      const code = searchParams.get('code')
-      const tokenHash = searchParams.get('token_hash')
-      const type = searchParams.get('type') || hashParams.get('type')
-      const nextParam = searchParams.get('next')
-
-      if (urlError && !code && !tokenHash) {
-        if (!mounted) return
-        setStatus('error')
-        setErrorMessage(
-          mapAuthError(
-            { code: searchParams.get('error_code') || '', message: urlError },
-            'callback'
-          )
-        )
-        return
-      }
-
-      try {
-        // Nếu Supabase client (detectSessionInUrl) đã tự đổi code thành session
-        const { data: existing } = await supabase.auth.getSession()
-
-        if (!existing?.session) {
-          if (code) {
-            const { data, error } = await exchangeCodeForSession(code)
-            if (error || !data?.session) {
-              throw error || new Error('Liên kết xác thực không hợp lệ hoặc đã hết hạn.')
-            }
-          } else if (tokenHash && type) {
-            const { data, error } = await verifyOtpTokenHash({ tokenHash, type })
-            if (error || !data?.session) {
-              throw error || new Error('Liên kết xác thực không hợp lệ hoặc đã hết hạn.')
-            }
-          } else {
-            throw new Error('Không tìm thấy mã xác thực hợp lệ trong đường dẫn.')
+        if (urlError && !code && !tokenHash) {
+          return {
+            ok: false,
+            errorMessage: mapAuthError(
+              { code: searchParams.get('error_code') || '', message: urlError },
+              'callback'
+            ),
           }
         }
 
-        // Xóa code/token_hash khỏi thanh địa chỉ để tránh lộ hoặc dùng lại khi refresh
-        window.history.replaceState(window.history.state, '', window.location.pathname)
+        try {
+          // Nếu Supabase client (detectSessionInUrl) đã tự đổi code thành session
+          const { data: existing } = await supabase.auth.getSession()
 
-        if (type === 'recovery') {
-          finishWithTarget('/reset-password')
-          return
+          if (!existing?.session) {
+            if (code) {
+              const { data, error } = await exchangeCodeForSession(code)
+              if (error || !data?.session) {
+                throw error || new Error('Liên kết xác thực không hợp lệ hoặc đã hết hạn.')
+              }
+            } else if (tokenHash && type) {
+              const { data, error } = await verifyOtpTokenHash({ tokenHash, type })
+              if (error || !data?.session) {
+                throw error || new Error('Liên kết xác thực không hợp lệ hoặc đã hết hạn.')
+              }
+            } else {
+              throw new Error('Không tìm thấy mã xác thực hợp lệ trong đường dẫn.')
+            }
+          }
+
+          // Xóa code/token_hash khỏi thanh địa chỉ để tránh lộ hoặc dùng lại khi refresh
+          window.history.replaceState(window.history.state, '', window.location.pathname)
+
+          if (type === 'recovery') {
+            return { ok: true, target: '/reset-password' }
+          }
+
+          const storedTarget = consumePostAuthRedirect('/')
+          const target = nextParam
+            ? getSafeRedirectPath(nextParam, '/')
+            : storedTarget
+          return { ok: true, target }
+        } catch (err) {
+          return {
+            ok: false,
+            errorMessage:
+              mapAuthError(err, 'callback') ||
+              'Liên kết xác thực không hợp lệ hoặc đã hết hạn.',
+          }
         }
-
-        const storedTarget = consumePostAuthRedirect('/')
-        const target = nextParam
-          ? getSafeRedirectPath(nextParam, '/')
-          : storedTarget
-        finishWithTarget(target)
-      } catch (err) {
-        if (!mounted) return
-        setStatus('error')
-        setErrorMessage(
-          mapAuthError(err, 'callback') ||
-            'Liên kết xác thực không hợp lệ hoặc đã hết hạn.'
-        )
-      }
+      })()
     }
 
-    void handleCallback()
+    callbackPromiseRef.current.then((result) => {
+      if (!active) return
+      if (result.ok) {
+        setStatus('success')
+        redirectTimer = setTimeout(() => {
+          if (active) {
+            navigate(result.target, { replace: true })
+          }
+        }, 300)
+      } else {
+        setStatus('error')
+        setErrorMessage(result.errorMessage)
+      }
+    })
 
     return () => {
-      mounted = false
+      active = false
       if (redirectTimer) clearTimeout(redirectTimer)
     }
   }, [navigate])

@@ -35,31 +35,12 @@ export default function ResetPasswordPage() {
   const [verifying, setVerifying] = useState(() => !isRecovery)
   const [errorMessage, setErrorMessage] = useState('')
   const [recoveryReady, setRecoveryReady] = useState(false)
-  const handledUrlRef = useRef(false)
+  const recoveryPromiseRef = useRef(null)
 
   const effectiveRecoveryReady = recoveryReady || isRecovery
   const effectiveVerifying = verifying && !isRecovery
 
   useEffect(() => {
-    if (handledUrlRef.current) return undefined
-    handledUrlRef.current = true
-
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    const searchParams = new URLSearchParams(window.location.search)
-    const rawUrlError =
-      hashParams.get('error_description') ||
-      searchParams.get('error_description') ||
-      hashParams.get('error') ||
-      searchParams.get('error')
-
-    const code = searchParams.get('code')
-    const tokenHash = searchParams.get('token_hash')
-    const type = searchParams.get('type') || hashParams.get('type')
-    const hasHashToken = Boolean(hashParams.get('access_token')) && type === 'recovery'
-    const hasRecoveryCredential =
-      Boolean(code) || (Boolean(tokenHash) && type === 'recovery') || hasHashToken
-    const hasUrlErrorOnly = Boolean(rawUrlError) && !hasRecoveryCredential
-
     let mounted = true
     let hasRecovered = false
 
@@ -83,91 +64,98 @@ export default function ResetPasswordPage() {
       }
     })
 
-    const cleanUrlWithoutParams = (...keysToRemove) => {
-      const cleanSearch = new URLSearchParams(window.location.search)
-      for (const key of keysToRemove) {
-        cleanSearch.delete(key)
-      }
-      const searchString = cleanSearch.toString()
-      const cleanUrl = `${window.location.pathname}${
-        searchString ? `?${searchString}` : ''
-      }`
-      window.history.replaceState(window.history.state, '', cleanUrl)
+    if (!recoveryPromiseRef.current) {
+      recoveryPromiseRef.current = (async () => {
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+        const searchParams = new URLSearchParams(window.location.search)
+        const rawUrlError =
+          hashParams.get('error_description') ||
+          searchParams.get('error_description') ||
+          hashParams.get('error') ||
+          searchParams.get('error')
+
+        const code = searchParams.get('code')
+        const tokenHash = searchParams.get('token_hash')
+        const type = searchParams.get('type') || hashParams.get('type')
+        const hasHashToken = Boolean(hashParams.get('access_token')) && type === 'recovery'
+        const hasRecoveryCredential =
+          Boolean(code) || (Boolean(tokenHash) && type === 'recovery') || hasHashToken
+        const hasUrlErrorOnly = Boolean(rawUrlError) && !hasRecoveryCredential
+
+        const cleanUrlWithoutParams = (...keysToRemove) => {
+          const cleanSearch = new URLSearchParams(window.location.search)
+          for (const key of keysToRemove) {
+            cleanSearch.delete(key)
+          }
+          const searchString = cleanSearch.toString()
+          const cleanUrl = `${window.location.pathname}${
+            searchString ? `?${searchString}` : ''
+          }`
+          window.history.replaceState(window.history.state, '', cleanUrl)
+        }
+
+        try {
+          if (hasUrlErrorOnly) {
+            return { ready: false, error: EXPIRED_LINK_MESSAGE }
+          }
+
+          if (isRecovery) {
+            return { ready: true, error: '' }
+          }
+
+          if (code) {
+            const { data: sessionData } = await supabase.auth.getSession()
+            if (sessionData?.session) {
+              cleanUrlWithoutParams('code')
+              return { ready: true, error: '' }
+            }
+
+            const { data: exchangeData, error: exchangeError } =
+              await exchangeCodeForSession(code)
+            if (!exchangeError && exchangeData?.session) {
+              cleanUrlWithoutParams('code')
+              return { ready: true, error: '' }
+            }
+            return { ready: false, error: EXPIRED_LINK_MESSAGE }
+          }
+
+          if (tokenHash && type === 'recovery') {
+            const { data: otpData, error: otpError } = await verifyOtpTokenHash({
+              tokenHash,
+              type: 'recovery',
+            })
+            if (!otpError && otpData?.session) {
+              cleanUrlWithoutParams('token_hash', 'type')
+              return { ready: true, error: '' }
+            }
+            return { ready: false, error: EXPIRED_LINK_MESSAGE }
+          }
+
+          if (hasHashToken) {
+            const { data: sessionData } = await supabase.auth.getSession()
+            if (sessionData?.session) {
+              cleanUrlWithoutParams()
+              return { ready: true, error: '' }
+            }
+          }
+
+          return { ready: false, error: EXPIRED_LINK_MESSAGE }
+        } catch {
+          return { ready: false, error: EXPIRED_LINK_MESSAGE }
+        }
+      })()
     }
 
-    const resolveRecoverySession = async () => {
-      try {
-        if (hasUrlErrorOnly) {
-          setRecoveryReady(false)
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
-          return
-        }
-
-        if (isRecovery) {
-          markRecoveryReady()
-          return
-        }
-
-        if (code) {
-          const { data: sessionData } = await supabase.auth.getSession()
-          if (sessionData?.session) {
-            cleanUrlWithoutParams('code')
-            markRecoveryReady()
-            return
-          }
-
-          const { data: exchangeData, error: exchangeError } =
-            await exchangeCodeForSession(code)
-          if (!mounted) return
-          if (!exchangeError && exchangeData?.session) {
-            cleanUrlWithoutParams('code')
-            markRecoveryReady()
-            return
-          }
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
-          return
-        }
-
-        if (tokenHash && type === 'recovery') {
-          const { data: otpData, error: otpError } = await verifyOtpTokenHash({
-            tokenHash,
-            type: 'recovery',
-          })
-          if (!mounted) return
-          if (!otpError && otpData?.session) {
-            cleanUrlWithoutParams('token_hash', 'type')
-            markRecoveryReady()
-            return
-          }
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
-          return
-        }
-
-        if (hasHashToken) {
-          const { data: sessionData } = await supabase.auth.getSession()
-          if (!mounted) return
-          if (sessionData?.session) {
-            cleanUrlWithoutParams()
-            markRecoveryReady()
-            return
-          }
-        }
-
-        if (!hasRecovered) {
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
-        }
-      } catch {
-        if (mounted && !hasRecovered) {
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
-        }
-      } finally {
-        if (mounted) {
-          setVerifying(false)
-        }
+    recoveryPromiseRef.current.then((result) => {
+      if (!mounted) return
+      if (result.ready) {
+        markRecoveryReady()
+      } else if (!hasRecovered) {
+        setRecoveryReady(false)
+        setErrorMessage(result.error || EXPIRED_LINK_MESSAGE)
+        setVerifying(false)
       }
-    }
-
-    void resolveRecoverySession()
+    })
 
     return () => {
       mounted = false
