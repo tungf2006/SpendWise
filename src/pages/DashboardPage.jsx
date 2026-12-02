@@ -12,10 +12,12 @@ import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/forma
 import { getLocalDateString } from '@/utils/date'
 import {
   isChecklistHidden,
-  isOnboardingDismissed,
+  isUntouchedDefaultWalletOnly,
   markChecklistHidden,
   markOnboardingDismissed,
+  shouldAutoOpenOnboarding,
 } from '@/utils/onboardingStorage'
+import { completeUserOnboarding } from '@/services/authService'
 import { parseQuickEntry, resolveQuickWallet, normalizeQuickText } from '@/services/quickEntryParser'
 import { calculateSafeToSpend } from '@/services/safeToSpendService'
 import { getWallets, transferFunds } from '@/services/walletService'
@@ -65,7 +67,7 @@ export const DashboardPage = () => {
   const [streakInfo, setStreakInfo] = useState({ streak: 0, loggedToday: false, lastLoggedDate: null })
 
   // Quick Entry & Preview Modal (UC18 / UC19) + Onboarding state
-  const { user, profile } = useAuth()
+  const { user, profile, refreshProfile } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [quickInput, setQuickInput] = useState('')
@@ -74,8 +76,8 @@ export const DashboardPage = () => {
   const [previewModalMode, setPreviewModalMode] = useState('quick')
   const [showOnboardingWizard, setShowOnboardingWizard] = useState(false)
   const [onboardingStep, setOnboardingStep] = useState(1)
+  const [onboardingClosedUserId, setOnboardingClosedUserId] = useState(null)
   const [dismissedChecklistUserId, setDismissedChecklistUserId] = useState(null)
-  const onboardingAutoCheckedUserRef = useRef(null)
   const [previewForm, setPreviewForm] = useState({
     type: 'expense',
     amount: '',
@@ -243,17 +245,6 @@ export const DashboardPage = () => {
       if (summaryRes && !summaryRes.error) setMonthlySummary(summaryRes)
       if (categoryRes && !categoryRes.error) setCategoryExpense(categoryRes)
       if (streakRes) setStreakInfo(streakRes)
-
-      // Tự mở Wizard 3 bước cho tài khoản mới chưa có ví nào (chỉ check 1 lần cho mỗi user)
-      const currentUserKey = user?.id || 'guest'
-      if (!firstError && onboardingAutoCheckedUserRef.current !== currentUserKey) {
-        onboardingAutoCheckedUserRef.current = currentUserKey
-        const activeCount = loadedWallets.filter((w) => w && !w.is_archived).length
-        if (activeCount === 0 && !isOnboardingDismissed(user?.id)) {
-          setOnboardingStep(1)
-          setShowOnboardingWizard(true)
-        }
-      }
     } catch (err) {
       if (reqId !== requestIdRef.current) return
       console.error('Lỗi khi tải dữ liệu Dashboard:', err)
@@ -340,39 +331,68 @@ export const DashboardPage = () => {
     () => new URLSearchParams(location.search).get('setup') === '1',
     [location.search]
   )
-  const isOnboardingOpen = showOnboardingWizard || hasSetupQuery
+  const shouldAutoOpenNow =
+    !loading &&
+    !loadError &&
+    onboardingClosedUserId !== currentUserKey &&
+    shouldAutoOpenOnboarding({
+      userId: user?.id,
+      profile,
+      wallets,
+      recentTransactions,
+      totalBudget: stsData.totalBudget,
+    })
+  const isOnboardingOpen =
+    showOnboardingWizard || (!loading && hasSetupQuery) || shouldAutoOpenNow
+  const effectiveOnboardingStep =
+    showOnboardingWizard || hasSetupQuery ? onboardingStep : 1
 
   // Lắng nghe sự kiện mở lại Hướng dẫn thiết lập từ Sidebar
   useEffect(() => {
     const handleOpenWizardEvent = () => {
       const currentBudgetTotal = Number(stsData.totalBudget || 0)
-      setOnboardingStep(activeWallets.length === 0 ? 1 : currentBudgetTotal <= 0 ? 2 : 1)
+      const needsWalletSetup =
+        activeWallets.length === 0 || isUntouchedDefaultWalletOnly(activeWallets)
+      setOnboardingStep(needsWalletSetup ? 1 : currentBudgetTotal <= 0 ? 2 : 1)
       setShowOnboardingWizard(true)
     }
     window.addEventListener('spendwise:open-onboarding', handleOpenWizardEvent)
     return () => window.removeEventListener('spendwise:open-onboarding', handleOpenWizardEvent)
-  }, [activeWallets.length, stsData.totalBudget])
+  }, [activeWallets, stsData.totalBudget])
 
   const openOnboardingAtStep = (stepNumber = 1) => {
     setOnboardingStep(stepNumber)
     setShowOnboardingWizard(true)
   }
 
+  const persistOnboardingCompletion = useCallback(async () => {
+    if (!user?.id || profile?.onboarding_completed_at) return
+    const { error } = await completeUserOnboarding(user.id)
+    if (error) {
+      console.error('Không thể lưu trạng thái hoàn tất hướng dẫn lên DB:', error)
+      return
+    }
+    await refreshProfile().catch(() => {})
+  }, [user, profile, refreshProfile])
+
   const handleCloseOnboarding = () => {
     markOnboardingDismissed(user?.id)
+    setOnboardingClosedUserId(currentUserKey)
     setShowOnboardingWizard(false)
     if (hasSetupQuery) {
       navigate('/', { replace: true })
     }
+    void persistOnboardingCompletion()
   }
 
   const handleCompleteOnboarding = async ({ savedFirstTransaction = false } = {}) => {
     markOnboardingDismissed(user?.id)
+    setOnboardingClosedUserId(currentUserKey)
     setShowOnboardingWizard(false)
     if (hasSetupQuery) {
       navigate('/', { replace: true })
     }
-    await fetchAllDashboardData()
+    await Promise.all([persistOnboardingCompletion(), fetchAllDashboardData()])
     window.dispatchEvent(new Event('spendwise:finance-updated'))
     setToast({
       show: true,
@@ -1576,7 +1596,7 @@ export const DashboardPage = () => {
       {/* Onboarding 3-Step Setup Wizard */}
       <OnboardingWizardModal
         isOpen={isOnboardingOpen}
-        initialStep={onboardingStep}
+        initialStep={effectiveOnboardingStep}
         existingWallets={activeWallets}
         categories={categories}
         userName={displayName}

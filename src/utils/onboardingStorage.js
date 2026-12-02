@@ -72,6 +72,58 @@ export function markChecklistHidden(userId, storage) {
   }
 }
 
+/**
+ * Kiểm tra xem danh sách ví hiện tại có phải chỉ gồm đúng 1 ví mặc định
+ * do trigger DB tạo ra (Tiền mặt, số dư 0 đ) hay không.
+ * @param {Array<{ name?: string, type?: string, balance?: number, is_archived?: boolean }>} wallets
+ * @returns {boolean}
+ */
+export function isUntouchedDefaultWalletOnly(wallets = []) {
+  const activeWallets = (Array.isArray(wallets) ? wallets : []).filter(
+    (w) => w && !w.is_archived
+  )
+  if (activeWallets.length !== 1) return false
+  const [onlyWallet] = activeWallets
+  const numericBalance = Number(onlyWallet.balance || 0)
+  return (
+    numericBalance === 0 &&
+    onlyWallet.type === 'cash' &&
+    normalizeLabel(onlyWallet.name) === 'tien mat'
+  )
+}
+
+/**
+ * Xác định có nên tự động mở hộp thoại Hướng dẫn thiết lập 3 bước khi người dùng vào Dashboard lần đầu hay không.
+ * Kết hợp trạng thái đồng bộ trên DB (profiles.onboarding_completed_at), localStorage và dữ liệu tài chính thực tế.
+ */
+export function shouldAutoOpenOnboarding({
+  userId,
+  profile,
+  wallets = [],
+  recentTransactions = [],
+  totalBudget = 0,
+  storage,
+} = {}) {
+  if (!userId || !profile) return false
+  if (profile.onboarding_completed_at) return false
+  if (isOnboardingDismissed(userId, storage)) return false
+
+  const activeWallets = (Array.isArray(wallets) ? wallets : []).filter(
+    (w) => w && !w.is_archived
+  )
+  const hasTransactions = Array.isArray(recentTransactions) && recentTransactions.length > 0
+  const hasBudget = Number(totalBudget || 0) > 0
+  const hasConfiguredWallet =
+    activeWallets.length > 1 ||
+    activeWallets.some((w) => Number(w.balance || 0) !== 0)
+
+  if (hasTransactions || hasBudget || hasConfiguredWallet) {
+    return false
+  }
+
+  return true
+}
+
 function normalizeLabel(text) {
   return String(text || '')
     .toLowerCase()

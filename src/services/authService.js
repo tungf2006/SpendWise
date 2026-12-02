@@ -190,6 +190,7 @@ export async function updateProfile(userId, profileData) {
       'avatar_url',
       'default_bank_bin',
       'default_bank_account',
+      'onboarding_completed_at',
     ]
 
     const safeData = {}
@@ -211,6 +212,20 @@ export async function updateProfile(userId, profileData) {
   } catch (err) {
     return { data: null, error: err }
   }
+}
+
+/**
+ * Đánh dấu người dùng đã hoàn tất hoặc bỏ qua hướng dẫn thiết lập lần đầu (đồng bộ đa thiết bị)
+ * @param {string} userId
+ * @returns {Promise<{ data: any, error: any }>}
+ */
+export async function completeUserOnboarding(userId) {
+  if (!userId) {
+    return { data: null, error: new Error('Thiếu mã người dùng để lưu trạng thái hướng dẫn') }
+  }
+  return updateProfile(userId, {
+    onboarding_completed_at: new Date().toISOString(),
+  })
 }
 
 /**

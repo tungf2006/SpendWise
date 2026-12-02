@@ -241,6 +241,7 @@ export const AppLayout = () => {
       {/* Mobile Floating Dock Navigation */}
       <BottomNav
         onOpenQuickEntry={handleOpenQuickEntry}
+        onOpenOnboarding={handleOpenOnboarding}
         showInstallApp={!isInstalled}
         onOpenInstallApp={() => setShowInstallModal(true)}
       />

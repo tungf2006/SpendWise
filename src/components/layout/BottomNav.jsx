@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   BarChart3,
+  Compass,
   Download,
   LayoutDashboard,
   Menu,
@@ -28,6 +29,7 @@ const MORE_ROUTES = [
 
 export const BottomNav = ({
   onOpenQuickEntry = () => {},
+  onOpenOnboarding = () => {},
   showInstallApp = false,
   onOpenInstallApp = () => {},
 }) => {
@@ -103,19 +105,38 @@ export const BottomNav = ({
               })}
             </div>
 
-            {showInstallApp && (
+            <div className="mt-3 space-y-2">
               <button
                 type="button"
                 onClick={() => {
                   setDrawerOpen(false)
-                  onOpenInstallApp()
+                  onOpenOnboarding()
                 }}
-                className="mt-3 w-full h-11 px-4 rounded-2xl bg-[#07221B] hover:bg-[#0B3328] dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-soft-sm transition-colors cursor-pointer"
+                className="w-full h-11 px-4 rounded-2xl border border-brand-600/20 dark:border-brand-500/30 bg-brand-50/75 dark:bg-brand-950/40 hover:bg-brand-100/80 dark:hover:bg-brand-900/50 text-brand-800 dark:text-brand-200 text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
               >
-                <Download className="w-4 h-4 text-brand-300 dark:text-white shrink-0" />
-                <span>Cài đặt SpendWise như App thật</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Compass className="w-4 h-4 text-brand-700 dark:text-brand-400 shrink-0" />
+                  <span className="truncate">Hướng dẫn thiết lập</span>
+                </span>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/85 dark:bg-brand-900/80 text-brand-700 dark:text-brand-300 shrink-0">
+                  3 bước
+                </span>
               </button>
-            )}
+
+              {showInstallApp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false)
+                    onOpenInstallApp()
+                  }}
+                  className="w-full h-11 px-4 rounded-2xl bg-[#07221B] hover:bg-[#0B3328] dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-soft-sm transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-brand-300 dark:text-white shrink-0" />
+                  <span>Cài đặt SpendWise như App thật</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

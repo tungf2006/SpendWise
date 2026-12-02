@@ -18,12 +18,15 @@ import {
   Wallet,
   X,
 } from 'lucide-react'
-import { createWallet } from '@/services/walletService'
+import { createWallet, updateWallet } from '@/services/walletService'
 import { setBudget } from '@/services/budgetService'
 import { createTransaction } from '@/services/transactionService'
 import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/formatCurrency'
 import { getLocalDateString } from '@/utils/date'
-import { buildSuggestedBudgetAllocations } from '@/utils/onboardingStorage'
+import {
+  buildSuggestedBudgetAllocations,
+  isUntouchedDefaultWalletOnly,
+} from '@/utils/onboardingStorage'
 
 const WALLET_PRESETS = [
   {
@@ -93,6 +96,20 @@ function findMatchingExpenseCategory(expenseCategories, keywords = []) {
   return found || expenseCategories[0]
 }
 
+function findMatchingExistingWallet(preset, existingWallets = []) {
+  if (!Array.isArray(existingWallets) || !existingWallets.length) return null
+  const presetNormalizedName = normalizeName(preset.name)
+  return (
+    existingWallets.find(
+      (wallet) =>
+        wallet &&
+        !wallet.is_archived &&
+        wallet.type === preset.type &&
+        normalizeName(wallet.name) === presetNormalizedName
+    ) || null
+  )
+}
+
 export const OnboardingWizardModal = (props) => {
   if (!props.isOpen) return null
   return <OnboardingWizardDialog key={`step-${props.initialStep || 1}`} {...props} />
@@ -116,20 +133,42 @@ const OnboardingWizardDialog = ({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
-  // Step 1: Wallet setup
-  const [walletDrafts, setWalletDrafts] = useState(() =>
-    WALLET_PRESETS.map((preset, idx) => ({
-      id: preset.key,
-      selected: existingWallets.length === 0 ? idx === 0 : false,
-      name: preset.name,
-      subtitle: preset.subtitle,
-      type: preset.type,
-      icon: preset.icon,
-      color: preset.color,
-      balanceInput: '',
-      createdWalletId: null,
-    }))
+  // Step 1: Wallet setup (tự nhận diện ví mặc định sẵn có để cập nhật số dư, tránh tạo trùng)
+  const hasOnlyDefaultCashWallet = useMemo(
+    () => isUntouchedDefaultWalletOnly(existingWallets),
+    [existingWallets]
   )
+  const [walletDrafts, setWalletDrafts] = useState(() => {
+    const isDefaultCashOnly = isUntouchedDefaultWalletOnly(existingWallets)
+    return WALLET_PRESETS.map((preset, idx) => {
+      const matchedExisting = findMatchingExistingWallet(preset, existingWallets)
+      return {
+        id: preset.key,
+        selected:
+          existingWallets.length === 0
+            ? idx === 0
+            : isDefaultCashOnly
+              ? Boolean(matchedExisting)
+              : false,
+        name: matchedExisting?.name || preset.name,
+        subtitle: matchedExisting
+          ? Number(matchedExisting.balance || 0) === 0
+            ? 'Đã tạo sẵn mặc định · Nhập số dư hiện có'
+            : `Ví sẵn có (${formatCurrency(matchedExisting.balance)}) · Có thể chỉnh lại số dư`
+          : preset.subtitle,
+        type: preset.type,
+        icon: matchedExisting?.icon || preset.icon,
+        color: matchedExisting?.color || preset.color,
+        balanceInput:
+          matchedExisting && Number(matchedExisting.balance || 0) > 0
+            ? formatMoneyInput(matchedExisting.balance)
+            : '',
+        existingWalletId: matchedExisting?.id || null,
+        createdWalletId: null,
+        savedInSession: false,
+      }
+    })
+  })
   const [createdWalletsInSession, setCreatedWalletsInSession] = useState([])
 
   // Step 2: Budget setup
@@ -210,7 +249,9 @@ const OnboardingWizardDialog = ({
         icon: 'wallet',
         color: '#0B6E57',
         balanceInput: '',
+        existingWalletId: null,
         createdWalletId: null,
+        savedInSession: false,
       },
     ])
   }
@@ -258,12 +299,12 @@ const OnboardingWizardDialog = ({
     if (matchedCat) setTxnCategoryId(matchedCat.id)
   }
 
-  // Submit Step 1 -> create selected wallets not yet created
+  // Submit Step 1 -> update existing linked wallets or create selected new wallets
   const handleStep1Submit = async () => {
     setErrorMessage('')
-    const selectedToCreate = walletDrafts.filter((w) => w.selected && !w.createdWalletId)
+    const selectedToSave = walletDrafts.filter((w) => w.selected && !w.savedInSession)
 
-    if (selectedToCreate.length === 0) {
+    if (selectedToSave.length === 0) {
       if (allAvailableWallets.length > 0) {
         setStep(2)
         return
@@ -272,7 +313,7 @@ const OnboardingWizardDialog = ({
       return
     }
 
-    for (const draft of selectedToCreate) {
+    for (const draft of selectedToSave) {
       if (!draft.name.trim()) {
         setErrorMessage('Vui lòng nhập tên cho ví bạn vừa thêm.')
         return
@@ -280,44 +321,71 @@ const OnboardingWizardDialog = ({
     }
 
     setIsSubmitting(true)
-    const newlyCreated = []
+    const savedInBatch = []
 
     try {
-      for (const draft of selectedToCreate) {
+      for (const draft of selectedToSave) {
         const balance = toMoneyNumber(draft.balanceInput)
-        const { data, error } = await createWallet({
-          name: draft.name.trim(),
-          type: draft.type,
-          balance,
-          icon: draft.icon,
-          color: draft.color,
-        })
+        const isUpdatingExisting = Boolean(draft.existingWalletId)
+        const { data, error } = isUpdatingExisting
+          ? await updateWallet(draft.existingWalletId, {
+              name: draft.name.trim(),
+              type: draft.type,
+              balance,
+            })
+          : await createWallet({
+              name: draft.name.trim(),
+              type: draft.type,
+              balance,
+              icon: draft.icon,
+              color: draft.color,
+            })
 
         if (error || !data) {
-          throw new Error(error?.message || `Không thể tạo ví "${draft.name}". Vui lòng thử lại.`)
+          throw new Error(
+            error?.message ||
+              (isUpdatingExisting
+                ? `Không thể cập nhật ví "${draft.name}". Vui lòng thử lại.`
+                : `Không thể tạo ví "${draft.name}". Vui lòng thử lại.`)
+          )
         }
 
-        newlyCreated.push(data)
+        savedInBatch.push(data)
         setWalletDrafts((prev) =>
           prev.map((item) =>
-            item.id === draft.id ? { ...item, createdWalletId: data.id } : item
+            item.id === draft.id
+              ? {
+                  ...item,
+                  existingWalletId: data.id,
+                  createdWalletId: isUpdatingExisting ? item.createdWalletId : data.id,
+                  savedInSession: true,
+                }
+              : item
           )
         )
       }
 
-      if (newlyCreated.length > 0) {
-        setCreatedWalletsInSession((prev) => [...prev, ...newlyCreated])
-        setTxnWalletId((prev) => prev || newlyCreated[0].id)
+      if (savedInBatch.length > 0) {
+        setCreatedWalletsInSession((prev) => {
+          const byId = new Map(prev.map((w) => [w.id, w]))
+          savedInBatch.forEach((w) => byId.set(w.id, w))
+          return Array.from(byId.values())
+        })
+        setTxnWalletId((prev) => prev || savedInBatch[0].id)
         await onDataChanged()
       }
 
       setStep(2)
     } catch (err) {
-      if (newlyCreated.length > 0) {
-        setCreatedWalletsInSession((prev) => [...prev, ...newlyCreated])
+      if (savedInBatch.length > 0) {
+        setCreatedWalletsInSession((prev) => {
+          const byId = new Map(prev.map((w) => [w.id, w]))
+          savedInBatch.forEach((w) => byId.set(w.id, w))
+          return Array.from(byId.values())
+        })
         await onDataChanged()
       }
-      setErrorMessage(err?.message || 'Đã xảy ra lỗi khi tạo ví. Vui lòng kiểm tra kết nối mạng.')
+      setErrorMessage(err?.message || 'Đã xảy ra lỗi khi lưu ví. Vui lòng kiểm tra kết nối mạng.')
     } finally {
       setIsSubmitting(false)
     }
@@ -528,7 +596,11 @@ const OnboardingWizardDialog = ({
                 <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50">
                   <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Bạn đã có {allAvailableWallets.length} ví sẵn sàng:</span>
+                    <span>
+                      {hasOnlyDefaultCashWallet && createdWalletsInSession.length === 0
+                        ? 'SpendWise đã tạo sẵn ví Tiền mặt mặc định — bạn chỉ cần nhập số dư hiện có hoặc chọn thêm ví bên dưới:'
+                        : `Bạn đã có ${allAvailableWallets.length} ví sẵn sàng:`}
+                    </span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {allAvailableWallets.map((wallet) => (
@@ -547,7 +619,8 @@ const OnboardingWizardDialog = ({
                 {walletDrafts.map((draft) => {
                   const preset = WALLET_PRESETS.find((p) => p.key === draft.id)
                   const BadgeIcon = preset?.BadgeIcon || Wallet
-                  const alreadyCreated = Boolean(draft.createdWalletId)
+                  const alreadySaved = Boolean(draft.savedInSession)
+                  const isLinkedExisting = Boolean(draft.existingWalletId) && !alreadySaved
 
                   return (
                     <div
@@ -561,7 +634,7 @@ const OnboardingWizardDialog = ({
                       <div className="flex items-center justify-between gap-3">
                         <button
                           type="button"
-                          disabled={alreadyCreated || isSubmitting}
+                          disabled={alreadySaved || isSubmitting}
                           onClick={() => toggleWalletDraft(draft.id)}
                           className="flex items-center gap-3 text-left flex-1 min-w-0 cursor-pointer disabled:cursor-default"
                         >
@@ -583,9 +656,14 @@ const OnboardingWizardDialog = ({
                           <div className="min-w-0">
                             <div className="font-semibold text-sm text-[#0F1A17] dark:text-[#F1F5F3] truncate">
                               {draft.name || 'Ví mới'}
-                              {alreadyCreated && (
+                              {alreadySaved && (
                                 <span className="ml-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                                  (Đã tạo)
+                                  (Đã lưu)
+                                </span>
+                              )}
+                              {isLinkedExisting && (
+                                <span className="ml-2 text-[11px] font-medium text-brand-700 dark:text-brand-300">
+                                  (Ví sẵn có)
                                 </span>
                               )}
                             </div>
@@ -595,7 +673,7 @@ const OnboardingWizardDialog = ({
                           </div>
                         </button>
 
-                        {draft.isCustom && !alreadyCreated && (
+                        {draft.isCustom && !alreadySaved && (
                           <button
                             type="button"
                             onClick={() => removeCustomWalletDraft(draft.id)}
@@ -607,7 +685,7 @@ const OnboardingWizardDialog = ({
                         )}
                       </div>
 
-                      {draft.selected && !alreadyCreated && (
+                      {draft.selected && !alreadySaved && (
                         <div className="mt-3.5 pt-3.5 border-t border-[#0F1A17]/[0.07] dark:border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[11px] font-semibold text-[#52605B] dark:text-[#90A39C] mb-1">
