@@ -37,16 +37,19 @@ export function getAllowedOrigins() {
           'http://127.0.0.1:4173'
         ]
 
-  const vercelHosts = [
+  const platformOrigins = [
     process.env.VERCEL_URL,
     process.env.VERCEL_BRANCH_URL,
-    process.env.VERCEL_PROJECT_PRODUCTION_URL
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.URL,
+    process.env.DEPLOY_PRIME_URL,
+    process.env.DEPLOY_URL
   ]
     .map((host) => String(host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''))
     .filter(Boolean)
     .map((host) => `https://${host}`)
 
-  return Array.from(new Set([...baseOrigins, ...vercelHosts]))
+  return Array.from(new Set([...baseOrigins, ...platformOrigins]))
 }
 
 /**

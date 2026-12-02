@@ -22,7 +22,7 @@ export function createApp() {
 
   const app = express()
   app.disable('x-powered-by')
-  if (process.env.VERCEL) {
+  if (process.env.VERCEL || process.env.NETLIFY) {
     app.set('trust proxy', 1)
   }
 

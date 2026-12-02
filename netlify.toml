@@ -1,0 +1,37 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["server/**"]
+
+# Chuyển toàn bộ /api/* sang Netlify Function bọc Express 5
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# SPA fallback: Netlify tự phục vụ file tĩnh có thật (sw.js, manifest.json, assets, icons) trước,
+# chỉ rewrite về /index.html cho các route client-side (/login, /wallets, /profile, ...)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Header chuẩn PWA chống cache cũ cho Service Worker & Manifest
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
