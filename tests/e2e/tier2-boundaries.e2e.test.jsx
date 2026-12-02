@@ -472,7 +472,8 @@ describe('Tier 2 — Boundaries 6: DASH', () => {
 
   it('DashboardPage displays explicit Vietnamese empty states when no budgets or transactions exist', () => {
     const html = renderWithRouter(React.createElement(DashboardPage), { route: '/' })
-    expect(html).toContain('Safe-to-spend Hôm nay')
+    expect(html).toContain('Hôm nay được tiêu')
+    expect(html).toContain('Safe-to-spend')
     expect(html).toContain('Giao dịch gần nhất')
   })
 

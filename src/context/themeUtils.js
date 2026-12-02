@@ -9,12 +9,13 @@ export function normalizeTheme(value) {
 }
 
 /**
- * Quyết định theme hiện tại dựa trên giá trị đã lưu và prefers-color-scheme.
+ * Quyết định theme hiện tại: ưu tiên giá trị đã lưu trong localStorage,
+ * mặc định là 'light' để người dùng mới luôn có giao diện sáng dễ đọc.
  */
-export function resolveTheme({ storedTheme = null, prefersDark = false } = {}) {
+export function resolveTheme({ storedTheme = null } = {}) {
   const normalized = normalizeTheme(storedTheme)
   if (normalized) return normalized
-  return prefersDark ? 'dark' : 'light'
+  return 'light'
 }
 
 export function readStoredTheme(storage = typeof window !== 'undefined' ? window.localStorage : null) {
@@ -68,7 +69,12 @@ export function applyThemeToDocument(theme, doc = typeof document !== 'undefined
 
   const themeMeta = doc.querySelector?.('meta[name="theme-color"]')
   if (themeMeta && typeof themeMeta.setAttribute === 'function') {
-    themeMeta.setAttribute('content', isDark ? '#0B0F19' : '#F8FAFC')
+    themeMeta.setAttribute('content', isDark ? '#090D11' : '#F4F5F0')
+  }
+
+  const iosBarMeta = doc.querySelector?.('meta[name="apple-mobile-web-app-status-bar-style"]')
+  if (iosBarMeta && typeof iosBarMeta.setAttribute === 'function') {
+    iosBarMeta.setAttribute('content', isDark ? 'black-translucent' : 'default')
   }
 
   return normalized

@@ -1,142 +1,160 @@
 # KỊCH BẢN DEMO 5 PHÚT & CHECKLIST BẢO VỆ SPENDWISE
+*(Đã cập nhật khớp 100% giao diện **Neo-Banking Editorial — Emerald Vault & Obsidian** hiện tại)*
 
-> **Thể thức bảo vệ mới (TS. Lê Văn Quốc Anh):** Không làm slide thuyết trình — **Tối đa 5 phút (300 giây) Demo sản phẩm trực tiếp + 10 phút Hỏi đáp**.
+> **Thể thức bảo vệ (TS. Lê Văn Quốc Anh):** Không làm slide thuyết trình — **Tối đa 5 phút (300 giây) Demo sản phẩm trực tiếp + 10 phút Hỏi đáp**.
 > **Đạo diễn & Thao tác Demo:** Leader **Phan Thanh Tùng** (độc diễn mượt mà trên 1 máy xuyên suốt 5 phút; 10 phút Q&A cả 4 thành viên Tùng – Vân – Văn – Quốc cùng phối hợp trả lời).
 
 ---
 
 ## 1. NGUYÊN TẮC SỐNG CÒN ĐỂ KHÔNG CHÁY GIỜ 5 PHÚT
 
-1. **KHÔNG đăng ký tài khoản mới từ đầu lúc Demo:** Đăng nhập sẵn (hoặc đăng nhập 1 lần trong 10 giây đầu) bằng tài khoản demo đã chạy [`supabase/seed_demo_data.sql`](../supabase/seed_demo_data.sql) để dữ liệu **đẹp từng con số ngay giây thứ 15**.
-2. **Đánh thẳng vào "Bộ 3 Vũ Khí Hạt Nhân" trước (phút 0:30 – 2:30):** Nếu hết giờ đột ngột, giảng viên đã kịp thấy hết 3 điểm ăn điểm lớn nhất của đồ án (`Quick Entry`, `Safe-to-Spend`, `AI Gemini Context-Stuffing`).
-3. **Không gõ tay dài dòng:** Dùng câu mẫu Quick Entry siêu ngắn (`cafe 55k hôm nay momo`), dùng **Quick Reply Chips** của Gemini AI, dùng số tiền chẵn (`500000`) cho nạp mục tiêu & chuyển tiền ví.
-4. **Miệng nói kỹ thuật, tay bấm giao diện:** Mỗi cú click lồng ghép 1 câu khẳng định chất lượng kỹ thuật (RLS 100%, Atomic RPC, API Gateway bảo vệ `GEMINI_API_KEY`, Net Delta, tìm kiếm không dấu `unaccent`).
+1. **Đăng nhập trong đúng 2 giây:** Mở sẵn trang `/login` để khoe cụm Auth hiện đại (Email/Mật khẩu + Google OAuth PKCE), rồi bấm thẳng nút **`Đăng nhập 1-Click tài khoản Demo`** (`demo@spendwise.vn`) — **KHÔNG** gõ tay đăng ký tài khoản mới từ đầu.
+2. **Đánh phủ đầu "Bộ 3 Vũ Khí Hạt Nhân" (00:35 – 02:35):** Khoe ngay **Emerald Vault Safe-to-Spend Hero + Gauge**, **Quick Entry Command Deck + Preview UC19**, và **Trợ lý AI Gemini (Context-Stuffing + Express Gateway)** trong nửa đầu bài demo.
+3. **Tận dụng điểm cộng giao diện mới:** Chủ động bật mở sẵn nhóm **`Tiện ích mở rộng`** trên Sidebar trước giờ G; khoe khéo 1 click chuyển **Light / Dark Mode**, thanh **`Nhập nhanh (Ctrl K)`** thông minh chỉ xuất hiện ở trang con, **Chuông thông báo**, và nút **`Hướng dẫn thiết lập (3 bước)`** cho người dùng mới.
+4. **Miệng chốt kỹ thuật, tay bấm giao diện:** Mỗi thao tác gắn 1 từ khóa kỹ thuật đắt giá (Supabase RLS 100% + `TO authenticated`, Atomic RPC `transfer_funds` / `deposit_to_goal`, `GEMINI_API_KEY` bảo mật phía Express port 5000 + Rate Limit theo User & IP, trigger `note_unaccent`).
 
 ---
 
 ## 2. TIMELINE DEMO 5 PHÚT CHI TIẾT TỪNG GIÂY (300 GIÂY)
 
-### Chặng 1 (00:00 – 00:30 | 30 giây): Mở bài & Ấn tượng Dashboard Tổng quan
-- **Màn hình:** Đang ở `/login` (hoặc đã vào sẵn `/` nếu muốn tiết kiệm thêm 10s). Khuyến nghị mở sẵn `/` hoặc đăng nhập nhanh trong 5s bằng tài khoản đã lưu autofill.
+### Chặng 1 (00:00 – 00:35 | 35 giây): Đăng nhập 1-Click & Ấn tượng Neo-Banking Editorial
+- **Màn hình bắt đầu:** `/login`.
 - **Thao tác:**
-  1. Chỉ vào badge xanh **`Supabase Connected`** trên Navbar và 3 thẻ số liệu tổng quan + Biểu đồ tròn danh mục + 5 giao dịch gần nhất.
+  1. Chỉ nhanh nút **Đăng nhập bằng Google (OAuth PKCE)** trên `/login`, sau đó bấm nút **`Đăng nhập 1-Click tài khoản Demo`** (`demo@spendwise.vn`) để vào thẳng **`Tổng quan`** (`/`).
+  2. Quét mắt chỉ **Collapsible Sidebar Rail** bên trái gồm 2 tầng (`Dùng hằng ngày` & `Tiện ích mở rộng`), chấm xanh **`Đã kết nối dữ liệu`** ở chân Sidebar, và bấm thử **1 click nút Mặt trăng/Mặt trời** góc phải Top Bar để cho thầy thấy chuyển đổi **Light Mode (Warm Ivory) ↔ Dark Mode (Deep Obsidian)** siêu mượt *(chọn lại Light Mode nếu phòng học sáng đèn để máy chiếu dễ nhìn nhất)*.
 - **Lời thoại mẫu:**
-  > *"Em chào thầy ạ. Nhóm em trình bày sản phẩm **SpendWise – Hệ thống quản lý chi tiêu cá nhân thông minh**, xây dựng theo kiến trúc 3 tầng: React 19 PWA, Express API Gateway và Supabase PostgreSQL với Row Level Security bật trên 100% 8 bảng dữ liệu. Hiện tại em đang đăng nhập bằng tài khoản demo với đầy đủ dữ liệu thu chi thực tế của tháng hiện tại và tháng trước."*
+  > *"Em chào thầy ạ. Nhóm em trình bày sản phẩm **SpendWise – Hệ thống quản lý chi tiêu cá nhân thông minh**, xây dựng theo kiến trúc 3 tầng: React 19 PWA, Express API Gateway và Supabase PostgreSQL bật Row Level Security trên 100% 8 bảng dữ liệu. Hệ thống hỗ trợ cả đăng nhập Email/Mật khẩu lẫn **Google OAuth PKCE**; để tiết kiệm thời gian em dùng nút **Đăng nhập 1-Click tài khoản Demo** đã có sẵn dữ liệu thực tế. Giao diện thiết kế theo phong cách Neo-Banking Editorial, hỗ trợ chuyển đổi mượt Light/Dark Mode và điều hướng 2 tầng rõ ràng."*
 
 ---
 
-### Chặng 2 (00:30 – 01:35 | 65 giây): Vũ khí #1 & #2 — Quick Entry Tự Nhiên + Safe-to-Spend Live
-- **Màn hình:** Giữ nguyên tại **`Tổng quan`** (`/`).
+### Chặng 2 (00:35 – 01:40 | 65 giây): Vũ khí #1 & #2 — Safe-to-Spend Emerald Vault Hero + Quick Entry UC18/UC19
+- **Màn hình:** Đang ở **`Tổng quan`** (`/`) — **Asymmetric Bento Grid** hàng đầu tiên.
 - **Thao tác:**
-  1. Chỉ vào **Thẻ Safe-to-Spend hôm nay** → bấm nút mở **Modal công thức tính** → cho thầy thấy 3 biến: `Ngân sách còn lại`, `Khoản định kỳ sắp tới hạn (319.000đ)`, và `Số ngày còn lại trong tháng` → đóng modal.
-  2. Di chuyển sang ô **Nhập nhanh bằng câu tự nhiên (Quick Entry)** → gõ:
-     `cafe 55k hôm nay momo`
-  3. Chỉ vào khung **Preview xác nhận** ngay bên dưới: hệ thống tự bóc tách chính xác `55.000đ` | `Chi tiêu` | Danh mục `Ăn uống` (match từ khóa `cafe`) | Ví `Ví MoMo` | Ngày hôm nay.
-  4. Bấm **Xác nhận lưu** → chỉ ngay vào **Safe-to-Spend** và **5 giao dịch gần nhất** cập nhật trực tiếp theo thời gian thực!
+  1. **Bên trái (Emerald Vault Hero Card — `Hôm nay được tiêu · Safe-to-spend`):**
+     - Chỉ số tiền lớn + đồng hồ vòng cung **SVG Semi-Arc Health Gauge** (`Còn lại tháng`) + 3 chỉ số đáy (`Ngân sách còn lại`, `Định kỳ sắp tới`, `Số ngày còn lại`).
+     - Bấm nút **`Cách tính?`** góc trên phải thẻ → hiện Modal công thức tính chi tiết → đóng (`Esc` hoặc `X`).
+  2. **Bên phải (Quick Entry Command Deck — `Nhập nhanh câu tự nhiên`):**
+     - Gõ vào ô trống: `cafe 55k hôm nay momo` *(hoặc bấm 1 chip gợi ý ở dòng **"Bấm thử mẫu theo ví của bạn"** nếu muốn khỏi gõ!)*.
+     - Chỉ ngay dãy **Live Parsed Badges** tự bật sáng bên dưới (`55.000 ₫` | `Chi tiêu` | Ngày hôm nay | `Ăn uống` | `Ví MoMo`).
+     - Bấm nút **`Xem trước & Sửa`** → mở **Modal Preview (UC19)** (nhấn mạnh: nếu thiếu ví/danh mục/ngày sai, ô đó sẽ tô viền vàng cảnh báo chứ tuyệt đối không tự đoán bừa) → bấm **`Xác nhận lưu`**.
+     - Chỉ ngay vào thẻ **Safe-to-Spend**, **SVG Gauge** và **5 giao dịch gần nhất** tự cập nhật live!
 - **Lời thoại mẫu:**
-  > *"Điểm khác biệt đầu tiên của SpendWise là chỉ số **Safe-to-Spend hôm nay**: thay vì chỉ hiện số dư ví, hệ thống lấy Ngân sách còn lại trừ đi các hóa đơn định kỳ sắp đến hạn rồi chia cho số ngày còn lại trong tháng để trả lời câu hỏi 'hôm nay tiêu tối đa bao nhiêu thì không cháy túi'.*
-  > *Để ghi chép nhanh trong 3 giây, em gõ câu tự nhiên `cafe 55k hôm nay momo`. Bộ phân tích Rule-based tự tách số tiền, ví, ngày và danh mục, **luôn hiện Preview cho người dùng xác nhận** chứ không tự đoán bừa. Khi bấm lưu, số dư ví MoMo, tổng chi và chỉ số Safe-to-Spend đều cập nhật ngay lập tức."*
+  > *"Trọng tâm của Dashboard là thẻ **Hôm nay được tiêu (Safe-to-Spend)** với đồng hồ sức khỏe ngân sách. Thay vì chỉ hiện số dư ví, hệ thống lấy Ngân sách còn lại trừ các khoản định kỳ sắp đến hạn rồi chia cho số ngày còn lại trong tháng để trả lời câu hỏi 'hôm nay tiêu tối đa bao nhiêu thì an toàn'.*
+  > *Ngay bên cạnh là **Nhập nhanh câu tự nhiên**. Em gõ `cafe 55k hôm nay momo`, bộ phân tích Rule-based tự tách số tiền, ví, ngày, danh mục và hiện nhãn xem trước ngay lập tức. Khi bấm **Xem trước & Sửa**, người dùng kiểm tra lại qua Modal Preview UC19 rồi mới bấm **Xác nhận lưu** — số dư ví MoMo và chỉ số Safe-to-Spend cập nhật ngay theo thời gian thực."*
 
 ---
 
-### Chặng 3 (01:35 – 02:35 | 60 giây): Vũ khí #3 — Trợ lý AI Gemini (Context-Stuffing & Bảo mật API Key)
-- **Màn hình:** Đang ở `/` (hoặc bất kỳ trang nào).
+### Chặng 3 (01:40 – 02:35 | 55 giây): Vũ khí #3 — Trợ lý AI Gemini (Context-Stuffing & Bảo mật API Key)
+- **Màn hình:** Vẫn tại `/` (hoặc bất kỳ trang nào).
 - **Thao tác:**
-  1. Bấm nút **`Gemini AI`** màu đen góc phải Navbar → mở `AiChatWidget`.
-  2. Bấm 1 trong 4 **Quick Reply Chips** (khuyến nghị bấm chip #3 hoặc chip #1):
-     - Chip khuyến nghị: **`"Ngân sách danh mục nào đang sắp vượt hạn mức?"`** *(AI sẽ đọc đúng dữ liệu thật từ DB: Mua sắm đã vượt 112%, Hóa đơn đạt 87%!)*
-  3. *(Tùy tốc độ trả lời, nếu còn dư 10s)* Bấm thêm chip **`"Hôm nay tôi có thể tiêu bao nhiêu tiền an toàn?"`** để thấy AI đọc đúng con số Safe-to-Spend vừa cập nhật sau ly cafe 55k!
+  1. Bấm nút **`Trợ lý AI`** (màu Emerald đậm + icon sao vàng) ở góc phải Top Command Bar → mở khung chat `AiChatWidget`.
+  2. Bấm **Quick Reply Chip #3**: **`"Ngân sách danh mục nào đang sắp vượt hạn mức?"`**
+     - *(AI sẽ trả lời chính xác theo dữ liệu thật trong DB: Mua sắm đã vượt 112%, Hóa đơn & Tiện ích đạt 87%.)*
+  3. *(Nếu phản hồi nhanh, còn dư ~12s)* Bấm thêm **Chip #1**: **`"Hôm nay tôi có thể tiêu bao nhiêu tiền an toàn?"`** để thấy AI đọc đúng con số Safe-to-Spend vừa thay đổi sau ly cafe 55k!
   4. Đóng khung chat AI (`X` hoặc `Esc`).
 - **Lời thoại mẫu:**
-  > *"Thứ hai là **Trợ lý AI Gemini**. Toàn bộ `GEMINI_API_KEY` được giấu tuyệt đối phía Express Backend ở port 5000 kèm xác thực Supabase JWT và Rate Limiter, hoàn toàn không lộ trên trình duyệt. Khi bấm chip gợi ý, hệ thống áp dụng **Context-Stuffing** đóng gói số dư ví, ngân sách và giao dịch tháng hiện tại gửi cho Gemini. Thầy thấy AI trả lời chính xác danh mục Mua sắm đang vượt 112% và Hóa đơn sắp vượt 87% theo đúng dữ liệu thật trong DB."*
+  > *"Tiếp theo là **Trợ lý AI Gemini**. Toàn bộ `GEMINI_API_KEY` được bảo vệ tuyệt đối phía Express API Gateway ở port 5000 kèm middleware xác thực Supabase JWT, kiểm tra trạng thái tài khoản active và Rate Limit theo cả User lẫn IP. Khi bấm chip gợi ý, hệ thống dùng kỹ thuật **Context-Stuffing** đóng gói gọn số dư ví, ngân sách và giao dịch tháng hiện tại gửi qua `@google/genai` — thầy thấy AI trả lời chính xác từng danh mục đang vượt và sắp vượt theo đúng dữ liệu thật."*
 
 ---
 
-### Chặng 4 (02:35 – 03:35 | 60 giây): Dữ liệu lõi (Ví, Giao dịch) & Kiểm soát Ngân sách – Báo cáo
-- **Màn hình:** Chuyển lần lượt qua 4 tab trên Navbar (mỗi tab 12–15 giây, dứt khoát, không lan man).
+### Chặng 4 (02:35 – 03:35 | 60 giây): Dữ liệu lõi (Ví, Giao dịch) & Kiểm soát Ngân sách – Thông báo – Báo cáo
+- **Màn hình:** Điều hướng dứt khoát trên **Sidebar** (mỗi màn hình 12–15 giây).
 - **Thao tác:**
-  1. Bấm tab **`Ví tiền`** (`/wallets`): Cho thấy 3 ví (`Tiền mặt`, `Vietcombank`, `Ví MoMo` vừa trừ 55k) → bấm **Chuyển tiền nội bộ** chuyển thử `500.000đ` từ `Vietcombank` → `Ví MoMo` (hoặc chỉ vào nút Chuyển tiền + giải thích Atomic RPC `transfer_funds` không tính vào tổng Thu/Chi).
-  2. Bấm tab **`Giao dịch`** (`/transactions`): Gõ tìm kiếm **không dấu** `ca phe` hoặc `pho bo` (chứng minh trigger `note_unaccent` của PostgreSQL) + chỉ nhanh nút **Xuất CSV** (đã chống Formula Injection).
-  3. Bấm tab **`Ngân sách`** (`/budgets`): Cho thấy trực quan **3 ngưỡng màu chuẩn**: Xanh (`Ăn uống`, `Di chuyển` <80%), Vàng (`Hóa đơn` 87%), Đỏ (`Mua sắm` 112%).
-  4. Bấm tab **`Báo cáo`** (`/reports`): Cho thấy biểu đồ cột Thu/Chi **so sánh kỳ liền kề (tháng trước vs tháng hiện tại)** và biểu đồ tròn phân bổ danh mục bằng Chart.js.
+  1. Bấm **`Ví tiền`** (`/wallets` — nhóm `Dùng hằng ngày`):
+     - Chỉ 3 ví (`Tiền mặt`, `Vietcombank`, `Ví MoMo` vừa trừ 55k) và nút **Chuyển tiền nội bộ**.
+     - *Tiện tay chỉ nhẹ lên giữa Top Command Bar:* thanh **`Nhập nhanh chi tiêu... Ctrl K`** chỉ tự hiện ở các trang con để không lặp với Dashboard!
+  2. Bấm **`Giao dịch`** (`/transactions`):
+     - Gõ tìm kiếm **không dấu** `ca phe` (hoặc `pho bo`) → lọc ra ngay giao dịch có dấu tiếng Việt (chứng minh trigger `note_unaccent` trong PostgreSQL) + chỉ nhanh nút **Xuất CSV** (đã chống Formula Injection).
+  3. Bấm **`Ngân sách`** (`/budgets`):
+     - Chỉ trực quan **3 ngưỡng màu chuẩn**: Xanh (`Ăn uống`, `Di chuyển` <80%), Vàng (`Hóa đơn` 87%), Đỏ (`Mua sắm` 112%).
+     - Bấm nhẹ vào **Chuông Thông báo** (`NotificationBell`) góc phải Top Bar (2 giây) → hiện danh sách cảnh báo ngân sách & hóa đơn sắp đến hạn đồng bộ từ RPC `sync_finance_notifications` → đóng dropdown.
+  4. Bấm **`Báo cáo`** (`/reports` — nhóm `Tiện ích mở rộng`):
+     - Cho thấy biểu đồ cột **so sánh kỳ liền kề (tháng trước vs tháng hiện tại)** và biểu đồ tròn cơ cấu chi tiêu bằng Chart.js.
 - **Lời thoại mẫu:**
-  > *"Về quản lý lõi: ở **Ví tiền**, mọi thao tác chuyển tiền giữa 2 ví dùng **Atomic RPC `transfer_funds`** trong PostgreSQL để không bao giờ lệch tiền và không bị tính nhầm vào tổng Thu/Chi. Ở **Giao dịch**, người dùng tìm kiếm không dấu nhờ trigger `unaccent` và xuất CSV an toàn. Sang **Ngân sách**, thanh tiến độ cảnh báo 3 mức Xanh – Vàng – Đỏ khớp với chuông thông báo hệ thống; còn trang **Báo cáo** dùng Chart.js so sánh trực quan dòng tiền với tháng trước."*
+  > *"Sang nhóm quản lý lõi: ở **Ví tiền**, chuyển tiền giữa 2 ví dùng **Atomic RPC `transfer_funds`** trong PostgreSQL để không bao giờ lệch số dư và không tính nhầm vào tổng Thu/Chi; trên thanh công cụ các trang con còn có phím tắt `Ctrl K` quay về nhập nhanh. Ở **Giao dịch**, người dùng tìm kiếm không dấu nhờ trigger `unaccent` và xuất CSV an toàn. Sang **Ngân sách**, tiến độ cảnh báo 3 mức Xanh – Vàng – Đỏ đồng bộ trực tiếp với **Chuông thông báo** ở góc trên; còn **Báo cáo** dùng Chart.js so sánh dòng tiền với tháng liền trước."*
 
 ---
 
-### Chặng 5 (03:35 – 04:35 | 60 giây): Mục tiêu Tiết kiệm (Cú nổ Confetti!) + Định kỳ + Chia hóa đơn VietQR
-- **Màn hình:** Chuyển nhanh qua **`Tiết kiệm`** → **`Định kỳ`** → **`VietQR`**.
+### Chặng 5 (03:35 – 04:35 | 60 giây): Cú nổ Confetti Tiết kiệm + Định kỳ + Chia tiền QR
+- **Màn hình:** Đi lần lượt 3 mục cuối trong nhóm **`Tiện ích mở rộng`** trên Sidebar.
 - **Thao tác:**
-  1. Bấm tab **`Tiết kiệm`** (`/goals`): Thấy mục tiêu **`Quỹ du lịch Đà Lạt sau bảo vệ`** đang ở **95% (9.500.000 / 10.000.000đ)** → bấm **`Nạp tiền`** → chọn ví `Vietcombank` → nhập `500000` → Xác nhận → **PHÁO GIẤY CONFETTI BẮN RỰC RỠ + TRẠNG THÁI HOÀN THÀNH 100%!** 🎉
-  2. Bấm lướt tab **`Định kỳ`** (`/recurring`) trong 8 giây: Chỉ 2 khoản định kỳ sắp đến hạn (`Internet FPT 260k`, `Spotify 59k`) — giải thích đây chính là nguồn dữ liệu trừ thẳng vào công thức Safe-to-Spend.
-  3. Bấm tab **`VietQR`** (`/bill-split`): Màn hình tự động nạp sẵn STK ngân hàng từ Profile + chia hóa đơn mặc định `360.000đ / 4 người = 90.000đ/người` → **hiển thị ngay mã VietQR Napas247 sống** (nếu thích đổi nhanh số người từ `4` sang `3` để thấy QR sinh lại ngay lập tức!).
+  1. Bấm **`Tiết kiệm`** (`/goals`):
+     - Thấy **`Quỹ du lịch Đà Lạt sau bảo vệ`** đang ở **95% (`9.500.000 / 10.000.000 ₫`)** → bấm **`Nạp tiền`** → chọn ví `Vietcombank` → nhập `500000` *(ô nhập tự phân tách dấu chấm `500.000`)* → bấm Xác nhận → **PHÁO GIẤY CONFETTI BẮN RỰC RỠ + TRẠNG THÁI HOÀN THÀNH 100%!** 🎉
+  2. Bấm lướt **`Định kỳ`** (`/recurring` — 7 giây):
+     - Chỉ 2 khoản sắp tới hạn (`Tiền mạng Internet FPT 260k`, `Gói Spotify & Cloud 59k`) — đây là nguồn trừ thẳng vào chỉ số `Định kỳ sắp tới` trên thẻ Safe-to-Spend.
+  3. Bấm **`Chia tiền QR`** (`/bill-split`):
+     - Màn hình tự lấy sẵn Ngân hàng & STK từ Hồ sơ (`Vietcombank – 1028688899`) + chia sẵn `360.000 ₫ / 4 người = 90.000 ₫/người` → **mã VietQR Napas247 sống hiển thị ngay lập tức** (đổi thử số người `4 → 3` để thấy QR và số tiền cập nhật tức thì!).
 - **Lời thoại mẫu:**
-  > *"Ở **Mục tiêu tiết kiệm**, quỹ du lịch Đà Lạt đang đạt 95%. Em nạp nốt 500 nghìn từ Vietcombank qua RPC nguyên tử `deposit_to_goal` — tiền ví trừ ngay, mục tiêu chạm mốc 100% hoàn thành. Bên cạnh đó, trang **Định kỳ** quản lý các hóa đơn lặp lại để hệ thống dự báo Safe-to-Spend. Cuối cùng là tiện ích **Chia hóa đơn VietQR**: nhập tổng bill và số người, hệ thống tự tính tiền mỗi người và sinh mã QR chuẩn Napas247 theo đúng STK đã cấu hình trong Hồ sơ — bạn bè giơ app ngân hàng lên quét chuyển khoản được luôn."*
+  > *"Ở **Tiết kiệm**, quỹ du lịch Đà Lạt đang đạt 95%. Em nạp nốt 500 nghìn từ Vietcombank thông qua **Atomic RPC `deposit_to_goal`** — ví trừ tiền và mục tiêu chạm mốc 100% hoàn thành ngay lập tức. Trang **Định kỳ** quản lý hóa đơn lặp lại để trừ vào dự báo Safe-to-Spend. Cuối cùng là tiện ích **Chia tiền QR**: nhập tổng hóa đơn và số người, hệ thống tự sinh mã **VietQR chuẩn Napas247** kèm sẵn số tiền và nội dung chuyển khoản theo STK lưu trong Hồ sơ."*
 
 ---
 
-### Chặng 6 (04:35 – 05:00 | 25 giây): Chốt hạ Responsive PWA & Mời Giảng Viên Hỏi Đáp
-- **Màn hình:** Giữ tại `/bill-split` hoặc quay về `/` (`Tổng quan`).
+### Chặng 6 (04:35 – 05:00 | 25 giây): Onboarding 3 bước, Responsive Mobile PWA & Chốt hạ
+- **Màn hình:** Đang ở `/bill-split` (hoặc bấm về **`Tổng quan`** `/`).
 - **Thao tác:**
-  1. Nhấn `F12` → bật nhanh chế độ Mobile (`Toggle Device Toolbar` – iPhone 14 Pro) trong 5 giây để thầy thấy **Mobile-First Floating Bottom Dock** siêu gọn, rồi tắt DevTools.
+  1. Chỉ nhanh nút **`Hướng dẫn thiết lập · 3 bước`** ở chân Sidebar (nói ngắn 1 câu: *"Với người dùng mới chưa có ví, hệ thống tự mở Wizard 3 bước và Checklist bắt đầu nhanh, hoặc có thể mở lại từ đây"*).
+  2. Bấm `F12` → bật chế độ Mobile (`Toggle Device Toolbar` – iPhone 14 Pro) trong 6 giây:
+     - Khoe **Floating Bottom Dock** dưới đáy (`Tổng quan`, `Giao dịch`, nút nổi **`Nhập nhanh`**, `Ngân sách`, `Ví tiền`) và bấm nhẹ nút Menu mở Drawer **`Kế hoạch & Tiện ích`**.
+  3. Tắt DevTools, mỉm cười chốt bài!
 - **Lời thoại chốt:**
-  > *"Toàn bộ giao diện SpendWise tuân thủ thiết kế Mobile-First Responsive và hỗ trợ cài đặt PWA. Nhóm em đã hoàn thiện đầy đủ 26 Use Cases, 68 unit & integration test pass 100% cùng pipeline CI trên GitHub Actions. Em xin kết thúc phần demo và mời thầy đặt câu hỏi cho cả 4 thành viên ạ!"*
+  > *"Với người dùng mới, SpendWise còn tích hợp **Hướng dẫn thiết lập 3 bước** và giao diện **Mobile-First PWA** với Floating Bottom Dock tiện thao tác bằng một tay. Nhóm em đã hoàn thiện đủ 26 Use Cases, bộ kiểm thử tự động Vitest & Supertest phủ toàn bộ 13 Service, Backend API và E2E cùng pipeline CI xanh trên GitHub Actions. Em xin kết thúc phần demo và mời thầy đặt câu hỏi cho cả 4 thành viên ạ!"*
 
 ---
 
-### Bảng tóm tắt nhịp thời gian (Dán cạnh laptop khi demo)
+### Bảng tóm tắt nhịp 300 giây (In / để cạnh laptop lúc demo)
 
-| Mốc giờ | Thời lượng | Màn hình / Tính năng | Điểm "WOW" cần chốt |
+| Mốc giờ | Thời lượng | Đường đi trên UI mới | Điểm "WOW" cần chốt |
 | :---: | :---: | :--- | :--- |
-| `00:00 – 00:30` | 30s | `Tổng quan` (`/`) | Kiến trúc 3 tầng, badge `Supabase Connected` |
-| `00:30 – 01:35` | 65s | `Safe-to-Spend` + `Quick Entry` | Mở modal công thức → Gõ `cafe 55k hôm nay momo` → Lưu cập nhật live |
-| `01:35 – 02:35` | 60s | Nút `Gemini AI` (Widget) | Bấm Chip #3 (ngân sách vượt) → Khẳng định API Key nằm ở Express port 5000 |
-| `02:35 – 03:35` | 60s | `Ví` → `Giao dịch` → `Ngân sách` → `Báo cáo` | RPC chuyển ví, tìm không dấu, 3 màu ngân sách, biểu đồ so sánh kỳ |
-| `03:35 – 04:35` | 60s | `Tiết kiệm` → `Định kỳ` → `VietQR` | **Nạp 500k nổ Confetti 100%**, sinh mã QR Napas247 live |
-| `04:35 – 05:00` | 25s | Responsive Mobile (`F12`) & Chốt | Bottom Dock mobile, 26 UC, 68 tests pass, mời thầy hỏi đáp |
+| `00:00 – 00:35` | 35s | `/login` → **`Đăng nhập 1-Click Demo`** → `/` | Google OAuth PKCE, Sidebar 2 tầng, `Đã kết nối dữ liệu`, 1-click Dark/Light Mode |
+| `00:35 – 01:40` | 65s | `Tổng quan`: **Vault Hero** + **Nhập nhanh** | Bấm `Cách tính?` + SVG Gauge → Gõ `cafe 55k hôm nay momo` → `Xem trước & Sửa` → Lưu live |
+| `01:40 – 02:35` | 55s | Top Bar → nút **`Trợ lý AI`** | Bấm Chip #3 (ngân sách vượt) → Khẳng định API Key giấu ở Express port 5000 + Rate Limit |
+| `02:35 – 03:35` | 60s | Sidebar: `Ví tiền` → `Giao dịch` → `Ngân sách` → `Báo cáo` | `Ctrl K` bar, RPC chuyển ví, tìm không dấu, 3 màu + **Chuông thông báo**, Chart.js so sánh kỳ |
+| `03:35 – 04:35` | 60s | `Tiện ích mở rộng`: `Tiết kiệm` → `Định kỳ` → **`Chia tiền QR`** | **Nạp `500.000` nổ Confetti 100%**, định kỳ Safe-to-Spend, mã VietQR Napas247 live |
+| `04:35 – 05:00` | 25s | Chân Sidebar + `F12` Mobile View | Nút `Hướng dẫn thiết lập 3 bước`, Floating Bottom Dock + Drawer, mời thầy hỏi đáp |
 
 ---
 
 ## 3. CHECKLIST CHUẨN BỊ 15 PHÚT TRƯỚC GIỜ G
 
-### A. Hạ tầng & Server (Bắt buộc chạy cả 2 terminal!)
-- [ ] **Kiểm tra `.env` (Client):** Có `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL=http://localhost:5000` (KHÔNG có `VITE_GEMINI_API_KEY`).
-- [ ] **Kiểm tra `server/.env` (Backend):** Có `PORT=5000`, `CORS_ORIGIN=http://localhost:5173`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
-- [ ] **Mở Terminal 1 (Backend API Gateway):**
+### A. Hạ tầng & Server (Chạy đủ 2 terminal!)
+- [ ] **Kiểm tra `.env` (Client):** Có `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL=http://localhost:5000` (**tuyệt đối KHÔNG có** `VITE_GEMINI_API_KEY`).
+- [ ] **Kiểm tra `server/.env` (Backend):** Có `PORT=5000`, `CLIENT_ORIGIN=http://localhost:5173` (hoặc `CORS_ORIGIN`), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
+- [ ] **Terminal 1 (Backend Express Gateway):**
   ```bash
   npm run server
   ```
-  *Xác minh nhanh:* Mở `http://localhost:5000/api/finance/health` → trả JSON `status: "ok"`.
-- [ ] **Mở Terminal 2 (Frontend Vite):**
+  *Check nhanh:* `http://localhost:5000/api/finance/health` trả JSON OK.
+- [ ] **Terminal 2 (Frontend Vite):**
   ```bash
   npm run dev
   ```
-  *Xác minh nhanh:* Mở `http://localhost:5173`, badge trên Navbar hiện màu xanh **`Supabase Connected`**.
+  *Check nhanh:* Mở `http://localhost:5173`, chân Sidebar hiện chấm xanh **`Đã kết nối dữ liệu`**.
 
-### B. Reset Dữ liệu Mẫu Sạch Đẹp (30 giây trước khi lên bục)
-- [ ] Đảm bảo tài khoản demo (VD: `demo@spendwise.vn`) đã tồn tại trong Supabase Auth.
-- [ ] Mở **Supabase Dashboard → SQL Editor** → dán toàn bộ file [`supabase/seed_demo_data.sql`](../supabase/seed_demo_data.sql) (đã điền đúng `target_email`) → bấm **Run**.
-- [ ] Xác nhận thông báo: `✅ RESET & NẠP DỮ LIỆU DEMO THÀNH CÔNG`.
-- [ ] Refresh trang `http://localhost:5173` kiểm tra nhanh 4 điểm:
-  1. Safe-to-Spend > 0đ (không bị 0đ).
-  2. Ngân sách có đủ 3 màu: Xanh (`Ăn uống 41%`), Vàng (`Hóa đơn 87%`), Đỏ (`Mua sắm 112%`).
-  3. Mục tiêu `Quỹ du lịch Đà Lạt sau bảo vệ` đang ở **95%** (`9.500.000 / 10.000.000đ`).
-  4. Báo cáo có đủ 2 cột **Tháng trước vs Tháng hiện tại**.
+### B. Reset Dữ liệu Mẫu & Chuẩn bị UI Trước Khi Lên Bục (1 phút)
+- [ ] Đảm bảo tài khoản `demo@spendwise.vn` (mật khẩu `123456`) đã tạo trên Supabase Auth để nút **`Đăng nhập 1-Click tài khoản Demo`** chạy phát ăn ngay.
+- [ ] Mở **Supabase → SQL Editor** → dán chạy [`supabase/seed_demo_data.sql`](../supabase/seed_demo_data.sql) (đã để sẵn `target_email := 'demo@spendwise.vn'`) → xác nhận thông báo `✅ RESET & NẠP DỮ LIỆU DEMO THÀNH CÔNG`.
+- [ ] Đăng nhập 1 lần để **bấm mở sẵn mục `Tiện ích mở rộng`** trên Sidebar (trạng thái này tự lưu vào `localStorage`, giúp lúc demo không mất thời gian bấm mở nhóm!).
+- [ ] **Warm-up Trợ lý AI 1 lần:** Bấm nút **`Trợ lý AI`** → thử 1 chip để đảm bảo Gemini trả lời trong 2–4 giây → đóng chat.
+- [ ] Xác minh nhanh 4 điểm sau khi Seed:
+  1. Thẻ **Hôm nay được tiêu** hiện số tiền > `0 ₫` và **SVG Semi-Arc Gauge** hiển thị màu đẹp.
+  2. **Chuông Thông báo** có badge đỏ (3 thông báo chưa đọc); trang **`Ngân sách`** có đủ 3 màu Xanh / Vàng (`87%`) / Đỏ (`112%`).
+  3. **`Tiết kiệm`** có `Quỹ du lịch Đà Lạt sau bảo vệ` ở đúng **95%** (`9.500.000 / 10.000.000 ₫`).
+  4. Đăng xuất về `/login` (để mở đầu Chặng 1 bằng nút **`Đăng nhập 1-Click tài khoản Demo`**) và để sẵn **Light Mode** cho sáng rõ trên máy chiếu.
 
-### C. Warm-up & Môi trường Trình chiếu
-- [ ] **Warm-up Gemini AI 1 lần trước khi lên bảng:** Bấm thử 1 chip chat để chắc chắn API Key còn quota và phản hồi trong 2–4 giây; xong tắt/reload để khung chat sạch lại.
-- [ ] **Bật sẵn 4G/Hotspot điện thoại** làm mạng dự phòng nếu Wi-Fi giảng đường chặn cổng hoặc lag.
-- [ ] **Tắt thông báo máy tính** (Windows Focus Assist / Do Not Disturb), đóng tab rác, đặt zoom trình duyệt **100%** (hoặc **110%** nếu máy chiếu chữ nhỏ).
-- [ ] Mở sẵn 1 tab dự phòng: **GitHub Repo / Actions (CI xanh)** hoặc **Supabase RLS Dashboard** để phòng thầy hỏi sâu lúc 10 phút Q&A thì bật ra chứng minh ngay trong 2 giây!
+### C. Môi trường Trình chiếu & Tab Q&A Dự phòng
+- [ ] Tắt thông báo Windows (`Do Not Disturb`), zoom trình duyệt **100%** (hoặc **110%** nếu chữ nhỏ).
+- [ ] Bật sẵn 4G Hotspot điện thoại dự phòng Wi-Fi trường.
+- [ ] Mở sẵn 2 tab ngầm cho **10 phút Q&A**: (1) **GitHub Actions CI xanh** & (2) **Supabase SQL / RLS Policies** (hoặc mở sẵn `/settings/security` nếu thầy hỏi về bảo mật/OAuth).
 
 ---
 
 ## 4. PHƯƠNG ÁN CHỐNG CHÁY ("DEMO EFFECT" FALLBACK)
 
-| Sự cố bất ngờ lúc Demo | Cách xử lý bình tĩnh trong 5 giây (không hoảng!) |
+| Sự cố bất ngờ lúc Demo | Cách xử lý bình tĩnh trong 5 giây |
 | :--- | :--- |
-| **Gemini AI quay lâu > 6 giây hoặc báo 429 hết quota** | Nói thẳng và cực tự tin: *"Hiện API miễn phí của Google AI Studio đang giới hạn tốc độ từ mạng phòng học — đây cũng là lý do bọn em thiết kế cơ chế bắt lỗi rõ ràng và nút thử lại, đồng thời tách Backend Express để kiểm soát Rate Limit."* → Mở nhanh file `server/app.js` / `src/services/aiAssistantService.js` chỉ cấu trúc Context-Stuffing (nếu thầy muốn xem). |
-| **Quên bật Backend Express (Port 5000)** | Bấm chuyển sang cửa sổ Terminal 1, chạy `npm run server` (khởi động mất đúng 1 giây) → bấm gửi lại chip AI. Mọi tính năng khác (Dashboard, Ví, Giao dịch, Ngân sách, Mục tiêu, VietQR) vẫn chạy 100% qua Supabase không bị ảnh hưởng! |
-| **Ảnh VietQR (`img.vietqr.io`) load chậm do Wi-Fi trường** | Chuyển ngay sang Hotspot 4G đã kết nối sẵn, hoặc chỉ cho thầy thấy URL chuẩn Napas247 (`https://img.vietqr.io/image/970436-...`) cùng phần tính toán chia bill (`360.000đ / 4 = 90.000đ/người`) hoạt động ngay lập tức ở client. |
-| **Lỡ chạy thử trước giờ G làm mất trạng thái 95% của Mục tiêu / lệch số liệu** | Mở tab Supabase SQL Editor đã để sẵn → bấm **Run** file `seed_demo_data.sql` → F5 trang web trong 3 giây là mọi số liệu reset về trạng thái hoàn hảo ban đầu! |
-| **Còn dư/thiếu thời gian đột ngột** | Nếu đến phút `03:30` mà mới tới `Ngân sách`: **bỏ qua** bước gõ tìm kiếm ở Giao dịch và lướt qua Định kỳ, nhảy thẳng tới **Mục tiêu tiết kiệm (nổ Confetti)** + **VietQR** để kết bài thật ấn tượng đúng `05:00`! |
+| **Nút `Đăng nhập 1-Click` báo sai tài khoản hoặc chậm** | Kiểm tra lại đã tạo user `demo@spendwise.vn` / `123456` trước giờ G chưa; nếu không muốn rủi ro lúc lên bục, cứ **đăng nhập sẵn tại `/`** trước khi lên và chỉ giới thiệu miệng phần Google OAuth PKCE (bỏ qua 5 giây ở `/login`). |
+| **Trợ lý AI quay lâu > 6 giây hoặc dính 429 rate-limit** | Bình tĩnh giải thích luôn: *"Hiện free-tier Google AI Studio bị giới hạn băng thông từ mạng trường — đây cũng là lý do nhóm em bọc Gemini qua Express Gateway port 5000 kèm timeout 6 giây, fallback model và thông báo lỗi thân thiện thay vì treo UI."* |
+| **Quên bật Backend Express (`port 5000`)** | Nhảy qua Terminal 1 gõ `npm run server` (lên trong 1 giây) → bấm gửi lại chip AI. Lưu ý: riêng **Safe-to-Spend** vẫn tự động fallback tính cục bộ ở Client nên Dashboard **không bao giờ bị `0 ₫`**! |
+| **Nhóm `Tiện ích mở rộng` trên Sidebar bị thu gọn** | Bấm 1 click vào chữ **`Tiện ích mở rộng`** trên Sidebar để bung 5 mục (`Danh mục`, `Báo cáo`, `Tiết kiệm`, `Định kỳ`, `Chia tiền QR`). |
+| **Chạy nháp trước giờ G làm nổ mất Confetti 95%** | Sang tab Supabase SQL Editor → bấm **Run** lại [`seed_demo_data.sql`](../supabase/seed_demo_data.sql) → F5 trang web trong 3 giây là reset sạch 100%! |
+| **Bị lố giờ (tới phút `03:30` mà mới ở `Ngân sách`)** | Cắt gọn `Báo cáo` và `Định kỳ` (lướt qua 3s), nhảy thẳng vào **`Tiết kiệm` (nạp 500k nổ Confetti)** + **`Chia tiền QR`** + **`F12` Mobile Dock** để chốt đúng `05:00` cực đẹp! |

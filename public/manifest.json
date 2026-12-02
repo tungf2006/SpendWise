@@ -1,13 +1,17 @@
 {
+  "id": "/",
   "name": "SpendWise - Quản lý chi tiêu thông minh",
   "short_name": "SpendWise",
-  "description": "Hệ thống quản lý chi tiêu cá nhân thông minh chuẩn Apple",
+  "description": "Ứng dụng quản lý chi tiêu cá nhân thông minh với Safe-to-spend, Nhập nhanh câu tự nhiên và Trợ lý AI Gemini.",
+  "lang": "vi",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0B0F19",
-  "theme_color": "#0B0F19",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#F4F5F0",
+  "theme_color": "#07221B",
   "orientation": "portrait-primary",
+  "categories": ["finance", "productivity", "utilities"],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -38,6 +42,29 @@
       "type": "image/svg+xml",
       "sizes": "any",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nhập nhanh giao dịch",
+      "short_name": "Nhập nhanh",
+      "description": "Ghi nhanh khoản thu chi bằng câu tự nhiên",
+      "url": "/#quick-entry",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Sổ giao dịch",
+      "short_name": "Giao dịch",
+      "description": "Xem và lọc lịch sử thu chi",
+      "url": "/transactions",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ngân sách tháng",
+      "short_name": "Ngân sách",
+      "description": "Theo dõi hạn mức chi tiêu theo danh mục",
+      "url": "/budgets",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

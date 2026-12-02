@@ -5,7 +5,6 @@ import {
   applyThemeToDocument,
   getInitialTheme,
   normalizeTheme,
-  readStoredTheme,
   writeStoredTheme,
 } from './themeUtils'
 
@@ -29,33 +28,8 @@ export const ThemeProvider = ({ children }) => {
 
     window.addEventListener('storage', handleStorage)
 
-    const mediaQuery =
-      typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-color-scheme: dark)')
-        : null
-
-    const handleMediaChange = (event) => {
-      if (readStoredTheme() !== null) return
-      setThemeState(event.matches ? 'dark' : 'light')
-    }
-
-    if (mediaQuery) {
-      if (typeof mediaQuery.addEventListener === 'function') {
-        mediaQuery.addEventListener('change', handleMediaChange)
-      } else if (typeof mediaQuery.addListener === 'function') {
-        mediaQuery.addListener(handleMediaChange)
-      }
-    }
-
     return () => {
       window.removeEventListener('storage', handleStorage)
-      if (mediaQuery) {
-        if (typeof mediaQuery.removeEventListener === 'function') {
-          mediaQuery.removeEventListener('change', handleMediaChange)
-        } else if (typeof mediaQuery.removeListener === 'function') {
-          mediaQuery.removeListener(handleMediaChange)
-        }
-      }
     }
   }, [])
 

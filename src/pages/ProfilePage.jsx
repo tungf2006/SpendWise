@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/useAuth'
 import { updateProfile, updatePassword } from '@/services/authService'
 import { POPULAR_BANKS } from '@/services/vietqrService'
@@ -12,6 +12,7 @@ import { FormField, CustomSelect, TextInput } from '@/components/ui/FormControls
 import { TactileButton } from '@/components/ui/MotionPrimitives'
 import { PasswordInput } from '@/components/auth/PasswordInput'
 import { PasswordStrengthMeter } from '@/components/auth/PasswordStrengthMeter'
+import { ReminderSettingsCard } from '@/components/notifications/ReminderSettingsCard'
 import {
   User,
   Mail,
@@ -32,6 +33,16 @@ import {
 export const ProfilePage = () => {
   const { user, profile, refreshProfile, signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    if (location.hash === '#reminders') {
+      const target = document.getElementById('reminders')
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }
+  }, [location.hash])
 
   const [fullNameDraft, setFullName] = useState(null)
   const [bankBinDraft, setBankBin] = useState(null)
@@ -372,6 +383,9 @@ export const ProfilePage = () => {
           </div>
         </SurfaceCard>
       </div>
+
+      {/* Cài đặt nhắc nhở hằng ngày kiểu Duolingo & Chuỗi Streak */}
+      <ReminderSettingsCard userId={user?.id} />
     </div>
   )
 }

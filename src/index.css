@@ -543,3 +543,40 @@ html.dark {
 :where(html.dark) .border-amber-200\/80 {
   border-color: rgba(217, 119, 6, 0.42);
 }
+
+/* ==========================================================================
+   PWA Native-Feel Polish: Safe Areas, Touch Feedback & Standalone Mode
+   ========================================================================== */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-dock-safe {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.pb-mobile-dock {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (display-mode: standalone), (display-mode: window-controls-overlay) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  nav,
+  header,
+  aside {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}

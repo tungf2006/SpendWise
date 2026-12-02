@@ -1,10 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
 import { Doughnut } from 'react-chartjs-2'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Toast } from '@/components/common/Toast'
+import { OnboardingWizardModal } from '@/components/onboarding/OnboardingWizardModal'
+import { GettingStartedChecklist } from '@/components/onboarding/GettingStartedChecklist'
+import { LoggingStreakBadge } from '@/components/dashboard/LoggingStreakBadge'
+import { getLoggingStreak } from '@/services/pushReminderService'
+import { useAuth } from '@/context/useAuth'
 import { formatCurrency, formatMoneyInput, parseMoneyInput } from '@/utils/formatCurrency'
 import { getLocalDateString } from '@/utils/date'
+import {
+  isChecklistHidden,
+  isOnboardingDismissed,
+  markChecklistHidden,
+  markOnboardingDismissed,
+} from '@/utils/onboardingStorage'
 import { parseQuickEntry, resolveQuickWallet, normalizeQuickText } from '@/services/quickEntryParser'
 import { calculateSafeToSpend } from '@/services/safeToSpendService'
 import { getWallets, transferFunds } from '@/services/walletService'
@@ -20,6 +31,7 @@ import {
   CreditCard,
   HelpCircle,
   Loader2,
+  Plus,
   RefreshCw,
   Send,
   SlidersHorizontal,
@@ -50,12 +62,20 @@ export const DashboardPage = () => {
   const [loadError, setLoadError] = useState('')
   const [monthlySummary, setMonthlySummary] = useState({ totalIncome: 0, totalExpense: 0, netSavings: 0 })
   const [categoryExpense, setCategoryExpense] = useState({ labels: [], datasets: [], rawData: [] })
+  const [streakInfo, setStreakInfo] = useState({ streak: 0, loggedToday: false, lastLoggedDate: null })
 
-  // Quick Entry & Preview Modal (UC18 / UC19) state
+  // Quick Entry & Preview Modal (UC18 / UC19) + Onboarding state
+  const { user, profile } = useAuth()
   const location = useLocation()
-  const [quickInput, setQuickInput] = useState('cafe 35k hôm qua momo')
+  const navigate = useNavigate()
+  const [quickInput, setQuickInput] = useState('')
   const [showFormulaModal, setShowFormulaModal] = useState(false)
   const [showPreviewModal, setShowPreviewModal] = useState(false)
+  const [previewModalMode, setPreviewModalMode] = useState('quick')
+  const [showOnboardingWizard, setShowOnboardingWizard] = useState(false)
+  const [onboardingStep, setOnboardingStep] = useState(1)
+  const [dismissedChecklistUserId, setDismissedChecklistUserId] = useState(null)
+  const onboardingAutoCheckedUserRef = useRef(null)
   const [previewForm, setPreviewForm] = useState({
     type: 'expense',
     amount: '',
@@ -189,13 +209,14 @@ export const DashboardPage = () => {
       const startDate = `${year}-${String(month).padStart(2, '0')}-01`
       const endDate = `${year}-${String(month).padStart(2, '0')}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`
 
-      const [walletsRes, txnsRes, catsRes, stsRes, summaryRes, categoryRes] = await Promise.all([
+      const [walletsRes, txnsRes, catsRes, stsRes, summaryRes, categoryRes, streakRes] = await Promise.all([
         getWallets(),
         getTransactions({ limit: 5 }),
         getCategories(),
         calculateSafeToSpend(),
         getFinancialSummary(startDate, endDate),
-        getCategoryExpenseBreakdown(month, year)
+        getCategoryExpenseBreakdown(month, year),
+        getLoggingStreak(user?.id)
       ])
 
       if (reqId !== requestIdRef.current) return
@@ -214,12 +235,25 @@ export const DashboardPage = () => {
         setLoadError('')
       }
 
-      setWallets(walletsRes?.data || [])
+      const loadedWallets = walletsRes?.data || []
+      setWallets(loadedWallets)
       setRecentTransactions(txnsRes?.data || [])
       setCategories(catsRes?.data || [])
       if (stsRes) setStsData(stsRes)
       if (summaryRes && !summaryRes.error) setMonthlySummary(summaryRes)
       if (categoryRes && !categoryRes.error) setCategoryExpense(categoryRes)
+      if (streakRes) setStreakInfo(streakRes)
+
+      // Tự mở Wizard 3 bước cho tài khoản mới chưa có ví nào (chỉ check 1 lần cho mỗi user)
+      const currentUserKey = user?.id || 'guest'
+      if (!firstError && onboardingAutoCheckedUserRef.current !== currentUserKey) {
+        onboardingAutoCheckedUserRef.current = currentUserKey
+        const activeCount = loadedWallets.filter((w) => w && !w.is_archived).length
+        if (activeCount === 0 && !isOnboardingDismissed(user?.id)) {
+          setOnboardingStep(1)
+          setShowOnboardingWizard(true)
+        }
+      }
     } catch (err) {
       if (reqId !== requestIdRef.current) return
       console.error('Lỗi khi tải dữ liệu Dashboard:', err)
@@ -229,7 +263,7 @@ export const DashboardPage = () => {
         setLoading(false)
       }
     }
-  }, [])
+  }, [user])
 
   const handleRetryDashboard = () => {
     setLoading(true)
@@ -299,6 +333,61 @@ export const DashboardPage = () => {
     return () => window.cancelAnimationFrame(frame)
   }, [loading, location.hash])
 
+  const currentUserKey = user?.id || 'guest'
+  const checklistDismissed =
+    dismissedChecklistUserId === currentUserKey || isChecklistHidden(user?.id)
+  const hasSetupQuery = useMemo(
+    () => new URLSearchParams(location.search).get('setup') === '1',
+    [location.search]
+  )
+  const isOnboardingOpen = showOnboardingWizard || hasSetupQuery
+
+  // Lắng nghe sự kiện mở lại Hướng dẫn thiết lập từ Sidebar
+  useEffect(() => {
+    const handleOpenWizardEvent = () => {
+      const currentBudgetTotal = Number(stsData.totalBudget || 0)
+      setOnboardingStep(activeWallets.length === 0 ? 1 : currentBudgetTotal <= 0 ? 2 : 1)
+      setShowOnboardingWizard(true)
+    }
+    window.addEventListener('spendwise:open-onboarding', handleOpenWizardEvent)
+    return () => window.removeEventListener('spendwise:open-onboarding', handleOpenWizardEvent)
+  }, [activeWallets.length, stsData.totalBudget])
+
+  const openOnboardingAtStep = (stepNumber = 1) => {
+    setOnboardingStep(stepNumber)
+    setShowOnboardingWizard(true)
+  }
+
+  const handleCloseOnboarding = () => {
+    markOnboardingDismissed(user?.id)
+    setShowOnboardingWizard(false)
+    if (hasSetupQuery) {
+      navigate('/', { replace: true })
+    }
+  }
+
+  const handleCompleteOnboarding = async ({ savedFirstTransaction = false } = {}) => {
+    markOnboardingDismissed(user?.id)
+    setShowOnboardingWizard(false)
+    if (hasSetupQuery) {
+      navigate('/', { replace: true })
+    }
+    await fetchAllDashboardData()
+    window.dispatchEvent(new Event('spendwise:finance-updated'))
+    setToast({
+      show: true,
+      message: savedFirstTransaction
+        ? 'Thiết lập xong! Số liệu và giao dịch đầu tiên của bạn đã sẵn sàng.'
+        : 'Thiết lập hoàn tất! Bạn đã sẵn sàng theo dõi chi tiêu cùng SpendWise.',
+      type: 'success',
+    })
+  }
+
+  const handleDismissChecklist = () => {
+    markChecklistHidden(user?.id)
+    setDismissedChecklistUserId(currentUserKey)
+  }
+
   const handleQuickInputChange = (e) => {
     setQuickInput(e.target.value)
   }
@@ -309,6 +398,7 @@ export const DashboardPage = () => {
     const invalidDateInput = Boolean(trimmed && !parsedData)
     setDateWasInvalid(invalidDateInput)
     setPreviewError('')
+    setPreviewModalMode('quick')
     setPreviewForm({
       type: parsedData?.type || 'expense',
       amount: parsedData?.amount ? String(parsedData.amount) : '',
@@ -317,6 +407,33 @@ export const DashboardPage = () => {
       to_wallet_id: quickResolution.matchedToWallet?.id || '',
       category_id: quickResolution.matchedCategory?.id || '',
       note: parsedData?.rawText || trimmed
+    })
+    setShowPreviewModal(true)
+  }
+
+  const openManualTransactionModal = () => {
+    if (isSavingQuick) return
+    if (activeWallets.length === 0) {
+      setToast({
+        show: true,
+        message: 'Hãy tạo ít nhất 1 ví trước để ghi nhận giao dịch nhé!',
+        type: 'info',
+      })
+      openOnboardingAtStep(1)
+      return
+    }
+    const defaultExpenseCat = categories.find((c) => c.type === 'expense')
+    setDateWasInvalid(false)
+    setPreviewError('')
+    setPreviewModalMode('manual')
+    setPreviewForm({
+      type: 'expense',
+      amount: '',
+      transaction_date: getLocalDateString(),
+      wallet_id: activeWallets[0]?.id || '',
+      to_wallet_id: activeWallets[1]?.id || '',
+      category_id: defaultExpenseCat?.id || '',
+      note: '',
     })
     setShowPreviewModal(true)
   }
@@ -455,11 +572,23 @@ export const DashboardPage = () => {
     ? Math.round((monthlySummary.netSavings / monthlySummary.totalIncome) * 100)
     : null
 
-  const quickExamples = [
-    'cafe 35k hôm qua momo',
-    'bún bò 45k hôm nay tiền mặt',
-    'lương 15tr hôm nay vcb'
-  ]
+  const quickExamples = useMemo(() => {
+    if (activeWallets.length === 0) return []
+    const primaryWallet = activeWallets[0].name.toLowerCase()
+    const secondaryWallet = (activeWallets[1]?.name || activeWallets[0].name).toLowerCase()
+    return [
+      `cafe 35k hôm nay ${primaryWallet}`,
+      `ăn trưa 45k hôm nay ${primaryWallet}`,
+      `lương 10tr hôm nay ${secondaryWallet}`,
+    ]
+  }, [activeWallets])
+
+  const displayName = (
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.email?.split('@')[0] ||
+    ''
+  ).trim()
 
   const topCategories = useMemo(() => {
     const raw = Array.isArray(categoryExpense.rawData) ? categoryExpense.rawData : []
@@ -485,7 +614,7 @@ export const DashboardPage = () => {
   }
 
   return (
-    <div className="space-y-6 animate-reveal-in">
+    <div className="space-y-6">
       <Toast
         show={toast.show}
         message={toast.message}
@@ -513,29 +642,84 @@ export const DashboardPage = () => {
         </div>
       )}
 
+      {/* Top Action Bar: Friendly Greeting + Primary Manual Transaction CTA */}
+      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display font-bold text-xl sm:text-2xl text-[#0F1A17] dark:text-[#F1F5F3]">
+            {displayName ? `Xin chào, ${displayName}` : 'Tổng quan tài chính'}
+          </h1>
+          <p className="text-xs sm:text-sm text-[#52605B] dark:text-[#90A39C] mt-0.5">
+            {loading
+              ? 'Đang tải tình hình tài chính của bạn...'
+              : activeWallets.length === 0
+                ? 'Hãy thiết lập ví đầu tiên để bắt đầu theo dõi tiền của bạn.'
+                : `Tổng tài sản hiện có: ${formatCurrency(totalBalance)} trên ${activeWallets.length} ví`}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+          {!loading && (
+            <LoggingStreakBadge
+              streak={streakInfo.streak}
+              loggedToday={streakInfo.loggedToday}
+              onQuickLog={() => {
+                const inputEl = document.getElementById('quick-entry-input')
+                if (inputEl) {
+                  inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  inputEl.focus()
+                } else {
+                  openManualTransactionModal()
+                }
+              }}
+            />
+          )}
+          <button
+            type="button"
+            onClick={openManualTransactionModal}
+            className="h-11 px-4 sm:px-5 rounded-xl bg-[#07221B] hover:bg-[#0B3328] dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-soft-sm transition-all active:scale-[0.99] cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Ghi giao dịch</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Getting Started Checklist (Auto-hides once user has Wallet + Budget + Transaction) */}
+      {!loading && !checklistDismissed && (
+        <GettingStartedChecklist
+          hasWallet={activeWallets.length > 0}
+          hasBudget={totalBudget > 0}
+          hasTransaction={recentTransactions.length > 0}
+          onOpenWizardStep={openOnboardingAtStep}
+          onOpenManualTransaction={openManualTransactionModal}
+          onDismiss={handleDismissChecklist}
+        />
+      )}
+
       {/* BENTO ROW 1: Safe-to-Spend Emerald Vault Hero (7 cols) + Quick Entry Command Deck (5 cols) */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         {/* 1A. Signature Hero Vault Card */}
         <div className="xl:col-span-7 vault-surface rounded-[2.25rem] p-6 sm:p-7 text-white relative overflow-hidden shadow-vault flex flex-col justify-between">
           <div className="absolute inset-0 vault-grid-pattern pointer-events-none" aria-hidden="true" />
 
-          <div className="relative z-10 flex items-start justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.08] border border-white/12 text-xs text-emerald-100 font-medium whitespace-nowrap">
-                <Sparkles className="w-3.5 h-3.5 text-brass-400" />
-                <span>Safe-to-spend Hôm nay</span>
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-2.5 sm:gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-white/[0.08] border border-white/12 text-xs text-emerald-100 font-medium max-w-full">
+                <Sparkles className="w-3.5 h-3.5 text-brass-400 shrink-0" />
+                <span className="truncate">Hôm nay được tiêu</span>
+                <span className="hidden sm:inline text-[10px] text-emerald-200/75 font-normal shrink-0">· Safe-to-spend</span>
               </div>
-              <p className="mt-2.5 text-xs sm:text-sm text-emerald-100/70">
-                Hạn mức chi tiêu an toàn trong ngày dựa trên ngân sách &amp; khoản định kỳ
+              <p className="mt-2.5 text-xs sm:text-sm text-emerald-100/75">
+                Số tiền an toàn có thể chi trong hôm nay để không vượt ngân sách tháng
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => setShowFormulaModal(true)}
-              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-emerald-100 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-emerald-100 hover:text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
+              <HelpCircle className="w-3.5 h-3.5 shrink-0" />
               <span>Cách tính?</span>
             </button>
           </div>
@@ -550,7 +734,7 @@ export const DashboardPage = () => {
                 <span className="text-sm text-emerald-200/70 font-medium">/ ngày</span>
               </div>
 
-              <div className="mt-3 flex items-center gap-2">
+              <div className="mt-3 flex items-center gap-2 flex-wrap">
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
                     stsHealth.tone === 'danger'
@@ -571,10 +755,19 @@ export const DashboardPage = () => {
                   />
                   {stsHealth.label}
                 </span>
-                {totalBudget > 0 && (
+                {totalBudget > 0 ? (
                   <span className="text-xs text-emerald-100/65 num-tabular">
                     Đã dùng {usedBudgetRatio}% ngân sách tháng
                   </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openOnboardingAtStep(2)}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white text-[#07221B] hover:bg-emerald-50 text-xs font-bold shadow-soft-sm transition-colors cursor-pointer"
+                  >
+                    <span>Đặt ngân sách ngay</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
             </div>
@@ -757,19 +950,36 @@ export const DashboardPage = () => {
 
           {/* Clickable Quick Example Samples */}
           <div className="mt-4 pt-3 border-t border-[#0F1A17]/[0.06] dark:border-white/[0.06]">
-            <div className="text-[11px] text-[#7B8A84] mb-1.5">Thử nhanh:</div>
-            <div className="flex flex-wrap gap-1.5">
-              {quickExamples.map((sample) => (
+            {quickExamples.length > 0 ? (
+              <>
+                <div className="text-[11px] text-[#7B8A84] mb-1.5">
+                  Bấm thử mẫu theo ví của bạn (hoặc dùng nút &quot;Ghi giao dịch&quot; ở trên):
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {quickExamples.map((sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      onClick={() => setQuickInput(sample)}
+                      className="px-2.5 py-1 rounded-lg bg-[#F4F5F0] dark:bg-[#16202A] hover:bg-[#E6EAE2] dark:hover:bg-[#1E2B38] text-[11px] text-[#3F4E49] dark:text-[#B6C5BF] transition-colors cursor-pointer"
+                    >
+                      {sample}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#F4F5F0] dark:bg-[#16202A] px-3 py-2.5 text-xs text-[#52605B] dark:text-[#90A39C]">
+                <span>Tạo ví đầu tiên để ghi nhanh chỉ bằng một câu tiếng Việt.</span>
                 <button
-                  key={sample}
                   type="button"
-                  onClick={() => setQuickInput(sample)}
-                  className="px-2.5 py-1 rounded-lg bg-[#F4F5F0] dark:bg-[#16202A] hover:bg-[#E6EAE2] dark:hover:bg-[#1E2B38] text-[11px] text-[#3F4E49] dark:text-[#B6C5BF] transition-colors cursor-pointer"
+                  onClick={() => openOnboardingAtStep(1)}
+                  className="shrink-0 font-semibold text-brand-700 dark:text-brand-400 hover:underline cursor-pointer"
                 >
-                  {sample}
+                  Tạo ví ngay →
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -859,8 +1069,18 @@ export const DashboardPage = () => {
                 <div key={i} className="rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] p-4 animate-pulse h-[108px]" />
               ))
             ) : activeWallets.length === 0 ? (
-              <div className="sm:col-span-2 py-10 text-center rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] text-xs text-[#52605B] dark:text-[#90A39C]">
-                Chưa có ví nào. Hãy chuyển sang trang Ví tiền để tạo ví đầu tiên.
+              <div className="sm:col-span-2 py-8 px-4 text-center rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] flex flex-col items-center gap-3">
+                <p className="text-xs sm:text-sm text-[#52605B] dark:text-[#90A39C] max-w-sm">
+                  Bạn chưa có ví nào. Hãy thêm Tiền mặt, Tài khoản ngân hàng hoặc MoMo để theo dõi số dư.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openOnboardingAtStep(1)}
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#07221B] hover:bg-[#0B3328] dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-soft-sm transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tạo ví đầu tiên</span>
+                </button>
               </div>
             ) : (
               activeWallets.map((w) => (
@@ -923,8 +1143,16 @@ export const DashboardPage = () => {
               Đang tải biểu đồ...
             </div>
           ) : categoryExpense.labels.length === 0 ? (
-            <div className="h-44 rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] flex items-center justify-center text-xs text-[#52605B] dark:text-[#90A39C] text-center px-4">
-              Chưa có dữ liệu chi tiêu tháng này
+            <div className="h-44 rounded-2xl bg-[#F4F5F0] dark:bg-[#16202A] flex flex-col items-center justify-center gap-3 text-xs text-[#52605B] dark:text-[#90A39C] text-center px-4">
+              <span>Chưa có dữ liệu chi tiêu tháng này</span>
+              <button
+                type="button"
+                onClick={openManualTransactionModal}
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-xl bg-white dark:bg-[#10171E] border border-[#0F1A17]/[0.1] dark:border-white/[0.1] hover:border-brand-500 text-[#0F1A17] dark:text-[#F1F5F3] font-semibold transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Ghi khoản chi đầu tiên</span>
+              </button>
             </div>
           ) : (
             <div className="space-y-4">
@@ -1079,10 +1307,14 @@ export const DashboardPage = () => {
               <div className="flex items-center justify-between gap-3 mb-2">
                 <div>
                   <h4 id="quick-preview-title" className="font-display font-bold text-slate-900 dark:text-white text-base">
-                    Xem trước &amp; Xác nhận giao dịch (UC19)
+                    {previewModalMode === 'manual'
+                      ? 'Ghi giao dịch mới'
+                      : 'Xem trước & Xác nhận giao dịch (UC19)'}
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Các trường tô viền vàng chưa được nhận diện rõ — vui lòng kiểm tra trước khi lưu.
+                    {previewModalMode === 'manual'
+                      ? 'Điền số tiền, chọn ví và danh mục rồi bấm Xác nhận lưu.'
+                      : 'Các trường tô viền vàng chưa được nhận diện rõ — vui lòng kiểm tra trước khi lưu.'}
                   </p>
                 </div>
                 <button
@@ -1340,6 +1572,18 @@ export const DashboardPage = () => {
           </div>
         </div>
       )}
+
+      {/* Onboarding 3-Step Setup Wizard */}
+      <OnboardingWizardModal
+        isOpen={isOnboardingOpen}
+        initialStep={onboardingStep}
+        existingWallets={activeWallets}
+        categories={categories}
+        userName={displayName}
+        onClose={handleCloseOnboarding}
+        onComplete={handleCompleteOnboarding}
+        onDataChanged={fetchAllDashboardData}
+      />
 
     </div>
   )

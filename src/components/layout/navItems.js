@@ -13,19 +13,21 @@ import {
 export const NAV_GROUPS = [
   {
     id: 'core',
-    label: 'Tài chính cốt lõi',
+    label: 'Dùng hằng ngày',
+    collapsible: false,
     items: [
       { path: '/', label: 'Tổng quan', icon: LayoutDashboard },
       { path: '/transactions', label: 'Giao dịch', icon: ReceiptText },
       { path: '/wallets', label: 'Ví tiền', icon: WalletCards },
-      { path: '/categories', label: 'Danh mục', icon: Tags },
+      { path: '/budgets', label: 'Ngân sách', icon: PieChart },
     ],
   },
   {
     id: 'planning',
-    label: 'Kế hoạch & Tiện ích',
+    label: 'Tiện ích mở rộng',
+    collapsible: true,
     items: [
-      { path: '/budgets', label: 'Ngân sách', icon: PieChart },
+      { path: '/categories', label: 'Danh mục', icon: Tags },
       { path: '/reports', label: 'Báo cáo', icon: BarChart3 },
       { path: '/goals', label: 'Tiết kiệm', icon: Target },
       { path: '/recurring', label: 'Định kỳ', icon: Repeat },

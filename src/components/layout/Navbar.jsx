@@ -32,8 +32,8 @@ export const Navbar = ({
         : { label: 'SpendWise' })
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-[#F4F5F0]/85 dark:bg-[#090D11]/85 backdrop-blur-xl border-b border-[#0F1A17]/[0.07] dark:border-white/[0.07] transition-colors">
-      <div className="h-full max-w-[1280px] mx-auto px-3 sm:px-6 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 pt-safe bg-[#F4F5F0]/85 dark:bg-[#090D11]/85 backdrop-blur-xl border-b border-[#0F1A17]/[0.07] dark:border-white/[0.07] transition-colors">
+      <div className="h-16 max-w-[1280px] mx-auto px-3 sm:px-6 flex items-center justify-between gap-3">
         {/* Left: Mobile Brand or Desktop Section Title */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
@@ -70,20 +70,22 @@ export const Navbar = ({
           </div>
         </div>
 
-        {/* Center: Quick Entry Command Bar Trigger (Desktop & Tablet) */}
-        <button
-          type="button"
-          onClick={onOpenQuickEntry}
-          className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-3.5 rounded-xl bg-white dark:bg-[#10171E] border border-[#0F1A17]/[0.09] dark:border-white/[0.09] hover:border-brand-600/40 dark:hover:border-brand-500/40 text-left text-xs text-[#52605B] dark:text-[#90A39C] shadow-soft-sm transition-all cursor-pointer group"
-        >
-          <span className="flex items-center gap-2 min-w-0">
-            <Search className="w-3.5 h-3.5 text-[#7B8A84] group-hover:text-brand-600 dark:group-hover:text-brand-400 shrink-0 transition-colors" />
-            <span className="truncate">Nhập nhanh: &quot;cafe 35k hôm qua momo&quot;...</span>
-          </span>
-          <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F4F5F0] dark:bg-[#16202A] border border-[#0F1A17]/[0.08] dark:border-white/[0.08] text-[10px] font-semibold text-[#52605B] dark:text-[#90A39C] shrink-0">
-            Ctrl K
-          </kbd>
-        </button>
+        {/* Center: Quick Entry Command Bar Trigger (Only on sub-pages to avoid duplicating Dashboard's Quick Entry card) */}
+        {location.pathname !== '/' && (
+          <button
+            type="button"
+            onClick={onOpenQuickEntry}
+            className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-3.5 rounded-xl bg-white dark:bg-[#10171E] border border-[#0F1A17]/[0.09] dark:border-white/[0.09] hover:border-brand-600/40 dark:hover:border-brand-500/40 text-left text-xs text-[#52605B] dark:text-[#90A39C] shadow-soft-sm transition-all cursor-pointer group"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <Search className="w-3.5 h-3.5 text-[#7B8A84] group-hover:text-brand-600 dark:group-hover:text-brand-400 shrink-0 transition-colors" />
+              <span className="truncate">Nhập nhanh chi tiêu (VD: ăn trưa 45k)...</span>
+            </span>
+            <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F4F5F0] dark:bg-[#16202A] border border-[#0F1A17]/[0.08] dark:border-white/[0.08] text-[10px] font-semibold text-[#52605B] dark:text-[#90A39C] shrink-0">
+              Ctrl K
+            </kbd>
+          </button>
+        )}
 
         {/* Right: Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

@@ -360,8 +360,9 @@ describe('Tier 3 — Cross-Feature Pairwise Integration (20 Flows)', () => {
     const lightOverridePrePaint = runIndexPrePaintThemeScript({ savedTheme: 'light', prefersDark: true })
     expect(lightOverridePrePaint.isDark).toBe(false)
 
+    // Default to Light Mode for first-time users even when OS prefers dark
     const systemDarkPrePaint = runIndexPrePaintThemeScript({ savedTheme: null, prefersDark: true })
-    expect(systemDarkPrePaint.isDark).toBe(true)
+    expect(systemDarkPrePaint.isDark).toBe(false)
 
     const { ThemeProvider } = await import('@/context/ThemeContext')
     const { useTheme } = await import('@/context/useTheme')

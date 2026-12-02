@@ -8,6 +8,21 @@ import { SurfaceCard } from '@/components/ui/SurfaceCard'
 import { PageTransition } from '@/components/ui/MotionPrimitives'
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react'
 
+const CALLBACK_TIMEOUT_MS = 15000
+
+function withTimeout(promise, timeoutMs, timeoutMessage) {
+  let timerId
+  const timeoutPromise = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      reject(new Error(timeoutMessage))
+    }, timeoutMs)
+  })
+
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timerId) clearTimeout(timerId)
+  })
+}
+
 /**
  * Trang xử lý OAuth / Email Link Callback (/auth/callback)
  * - Đổi PKCE `code` lấy session (Google OAuth hoặc link xác thực email)
@@ -17,24 +32,59 @@ import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react'
 export default function AuthCallbackPage() {
   const [status, setStatus] = useState('processing') // 'processing' | 'success' | 'error'
   const [errorMessage, setErrorMessage] = useState('')
+  const [redirectTarget, setRedirectTarget] = useState(null)
   const navigate = useNavigate()
+  const mountedRef = useRef(false)
   const processedRef = useRef(false)
+  const outcomeRef = useRef(null)
+
+  useEffect(() => {
+    mountedRef.current = true
+
+    if (outcomeRef.current) {
+      const outcome = outcomeRef.current
+      if (outcome.status === 'success') {
+        setStatus('success')
+        setRedirectTarget(outcome.target)
+      } else if (outcome.status === 'error') {
+        setStatus('error')
+        setErrorMessage(outcome.errorMessage)
+      }
+    }
+
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (status !== 'success' || !redirectTarget) return undefined
+
+    const redirectTimer = setTimeout(() => {
+      navigate(redirectTarget, { replace: true })
+    }, 400)
+
+    return () => {
+      clearTimeout(redirectTimer)
+    }
+  }, [status, redirectTarget, navigate])
 
   useEffect(() => {
     if (processedRef.current) return undefined
     processedRef.current = true
 
-    let mounted = true
-    let redirectTimer = null
-
-    const finishWithTarget = (target) => {
-      if (!mounted) return
+    const applySuccess = (target) => {
+      outcomeRef.current = { status: 'success', target }
+      if (!mountedRef.current) return
       setStatus('success')
-      redirectTimer = setTimeout(() => {
-        if (mounted) {
-          navigate(target, { replace: true })
-        }
-      }, 400)
+      setRedirectTarget(target)
+    }
+
+    const applyError = (message) => {
+      outcomeRef.current = { status: 'error', errorMessage: message }
+      if (!mountedRef.current) return
+      setStatus('error')
+      setErrorMessage(message)
     }
 
     const handleCallback = async () => {
@@ -53,9 +103,7 @@ export default function AuthCallbackPage() {
       const nextParam = searchParams.get('next')
 
       if (urlError && !code && !tokenHash) {
-        if (!mounted) return
-        setStatus('error')
-        setErrorMessage(
+        applyError(
           mapAuthError(
             { code: searchParams.get('error_code') || '', message: urlError },
             'callback'
@@ -66,19 +114,33 @@ export default function AuthCallbackPage() {
 
       try {
         // Nếu Supabase client (detectSessionInUrl) đã tự đổi code thành session
-        const { data: existing } = await supabase.auth.getSession()
+        const { data: existing, error: sessionError } = await withTimeout(
+          supabase.auth.getSession(),
+          CALLBACK_TIMEOUT_MS,
+          'Quá thời gian chờ xác thực phiên đăng nhập. Vui lòng thử lại.'
+        )
 
         if (!existing?.session) {
           if (code) {
-            const { data, error } = await exchangeCodeForSession(code)
+            const { data, error } = await withTimeout(
+              exchangeCodeForSession(code),
+              CALLBACK_TIMEOUT_MS,
+              'Quá thời gian chờ đổi mã xác thực. Vui lòng thử lại.'
+            )
             if (error || !data?.session) {
               throw error || new Error('Liên kết xác thực không hợp lệ hoặc đã hết hạn.')
             }
           } else if (tokenHash && type) {
-            const { data, error } = await verifyOtpTokenHash({ tokenHash, type })
+            const { data, error } = await withTimeout(
+              verifyOtpTokenHash({ tokenHash, type }),
+              CALLBACK_TIMEOUT_MS,
+              'Quá thời gian chờ xác thực liên kết. Vui lòng thử lại.'
+            )
             if (error || !data?.session) {
               throw error || new Error('Liên kết xác thực không hợp lệ hoặc đã hết hạn.')
             }
+          } else if (sessionError) {
+            throw sessionError
           } else {
             throw new Error('Không tìm thấy mã xác thực hợp lệ trong đường dẫn.')
           }
@@ -88,7 +150,7 @@ export default function AuthCallbackPage() {
         window.history.replaceState(window.history.state, '', window.location.pathname)
 
         if (type === 'recovery') {
-          finishWithTarget('/reset-password')
+          applySuccess('/reset-password')
           return
         }
 
@@ -96,11 +158,9 @@ export default function AuthCallbackPage() {
         const target = nextParam
           ? getSafeRedirectPath(nextParam, '/')
           : storedTarget
-        finishWithTarget(target)
+        applySuccess(target)
       } catch (err) {
-        if (!mounted) return
-        setStatus('error')
-        setErrorMessage(
+        applyError(
           mapAuthError(err, 'callback') ||
             'Liên kết xác thực không hợp lệ hoặc đã hết hạn.'
         )
@@ -108,12 +168,8 @@ export default function AuthCallbackPage() {
     }
 
     void handleCallback()
-
-    return () => {
-      mounted = false
-      if (redirectTimer) clearTimeout(redirectTimer)
-    }
-  }, [navigate])
+    return undefined
+  }, [])
 
   return (
     <PageTransition className="min-h-[100dvh] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans overflow-x-clip">

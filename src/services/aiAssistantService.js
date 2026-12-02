@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabaseClient'
+import { getApiBaseUrl } from '@/lib/apiConfig'
 import { calculateSafeToSpend, getCurrentMonthDates, toLocalDateString } from './safeToSpendService'
 import { getBudgetProgress } from './budgetService'
 
@@ -213,7 +214,7 @@ export async function askGeminiAssistant(userPrompt) {
   const context = await buildFinancialContext()
 
   try {
-    const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '')
+    const baseUrl = getApiBaseUrl()
     const { data: sessionData } = await supabase.auth.getSession()
     const accessToken = sessionData?.session?.access_token
 

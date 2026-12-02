@@ -19,11 +19,11 @@ describe('themeUtils (R5 #21 Dark/Light Theme)', () => {
     expect(normalizeTheme(null)).toBeNull()
   })
 
-  it('resolveTheme ưu tiên giá trị đã lưu trước prefers-color-scheme', () => {
+  it('resolveTheme ưu tiên giá trị đã lưu và mặc định Light Mode cho người mới', () => {
     expect(resolveTheme({ storedTheme: 'dark', prefersDark: false })).toBe('dark')
     expect(resolveTheme({ storedTheme: 'light', prefersDark: true })).toBe('light')
-    expect(resolveTheme({ storedTheme: 'invalid', prefersDark: true })).toBe('dark')
-    expect(resolveTheme({ storedTheme: null, prefersDark: true })).toBe('dark')
+    expect(resolveTheme({ storedTheme: 'invalid', prefersDark: true })).toBe('light')
+    expect(resolveTheme({ storedTheme: null, prefersDark: true })).toBe('light')
     expect(resolveTheme({ storedTheme: null, prefersDark: false })).toBe('light')
   })
 
@@ -52,15 +52,21 @@ describe('themeUtils (R5 #21 Dark/Light Theme)', () => {
     expect(writeStoredTheme('light', brokenStorage)).toBe(false)
   })
 
-  it('getInitialTheme kết hợp storage và matchMedia chính xác', () => {
+  it('getInitialTheme mặc định Light Mode khi chưa lưu và giữ nguyên lựa chọn đã lưu', () => {
     const mockStorage = {
       getItem: () => null,
     }
     const darkMedia = () => ({ matches: true })
     const lightMedia = () => ({ matches: false })
 
-    expect(getInitialTheme({ storage: mockStorage, matchMedia: darkMedia })).toBe('dark')
+    expect(getInitialTheme({ storage: mockStorage, matchMedia: darkMedia })).toBe('light')
     expect(getInitialTheme({ storage: mockStorage, matchMedia: lightMedia })).toBe('light')
+    expect(
+      getInitialTheme({
+        storage: { getItem: () => 'dark' },
+        matchMedia: lightMedia,
+      })
+    ).toBe('dark')
     expect(
       getInitialTheme({
         storage: { getItem: () => 'light' },
@@ -89,11 +95,11 @@ describe('themeUtils (R5 #21 Dark/Light Theme)', () => {
     expect(applyThemeToDocument('dark', mockDoc)).toBe('dark')
     expect(classes.has('dark')).toBe(true)
     expect(mockDoc.documentElement.style.colorScheme).toBe('dark')
-    expect(setAttribute).toHaveBeenLastCalledWith('content', '#0B0F19')
+    expect(setAttribute).toHaveBeenLastCalledWith('content', '#090D11')
 
     expect(applyThemeToDocument('light', mockDoc)).toBe('light')
     expect(classes.has('dark')).toBe(false)
     expect(mockDoc.documentElement.style.colorScheme).toBe('light')
-    expect(setAttribute).toHaveBeenLastCalledWith('content', '#F8FAFC')
+    expect(setAttribute).toHaveBeenLastCalledWith('content', '#F4F5F0')
   })
 })

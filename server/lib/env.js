@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename)
 let envLoaded = false
 
 export function loadServerEnv() {
-  if (envLoaded || process.env.NODE_ENV === 'test') return
+  if (envLoaded || process.env.NODE_ENV === 'test' || process.env.VITEST) return
   dotenv.config({ path: path.resolve(__dirname, '..', '.env') })
   dotenv.config({ path: path.resolve(process.cwd(), '.env') })
   envLoaded = true
@@ -24,13 +24,29 @@ export function getSupabaseConfig() {
 
 export function getAllowedOrigins() {
   const configured = process.env.CLIENT_ORIGIN || process.env.CORS_ORIGIN
-  if (configured && configured.trim()) {
-    return configured
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-  }
-  return ['http://localhost:5173', 'http://127.0.0.1:5173']
+  const baseOrigins =
+    configured && configured.trim()
+      ? configured
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean)
+      : [
+          'http://localhost:5173',
+          'http://127.0.0.1:5173',
+          'http://localhost:4173',
+          'http://127.0.0.1:4173'
+        ]
+
+  const vercelHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ]
+    .map((host) => String(host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''))
+    .filter(Boolean)
+    .map((host) => `https://${host}`)
+
+  return Array.from(new Set([...baseOrigins, ...vercelHosts]))
 }
 
 /**

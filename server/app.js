@@ -6,6 +6,7 @@ import { loadServerEnv, getAllowedOrigins } from './lib/env.js'
 import aiRoutes from './routes/aiRoutes.js'
 import quickEntryRoutes from './routes/quickEntryRoutes.js'
 import financeRoutes from './routes/financeRoutes.js'
+import pushRoutes from './routes/pushRoutes.js'
 import { requireAuth } from './middleware/authMiddleware.js'
 import {
   apiRateLimiter,
@@ -21,6 +22,9 @@ export function createApp() {
 
   const app = express()
   app.disable('x-powered-by')
+  if (process.env.VERCEL) {
+    app.set('trust proxy', 1)
+  }
 
   // Security headers chuẩn qua Helmet
   app.use(
@@ -53,6 +57,7 @@ export function createApp() {
   app.use('/api/ai', requireAuth, aiIpRateLimiter, aiUserRateLimiter, aiRoutes)
   app.use('/api/quick-entry', requireAuth, quickEntryRoutes)
   app.use('/api/finance', financeRoutes)
+  app.use('/api/push', pushRoutes)
 
   // Root API Endpoint
   app.get('/', (_req, res) => {
@@ -65,7 +70,10 @@ export function createApp() {
         health: 'GET /api/finance/health',
         aiChat: 'POST /api/ai/chat (Protected)',
         quickEntryParse: 'POST /api/quick-entry/parse (Protected)',
-        safeToSpend: 'POST /api/finance/safe-to-spend (Protected)'
+        safeToSpend: 'POST /api/finance/safe-to-spend (Protected)',
+        pushPreferences: 'GET/PUT /api/push/preferences (Protected)',
+        pushSubscribe: 'POST/DELETE /api/push/subscribe (Protected)',
+        pushTest: 'POST /api/push/test (Protected)'
       },
       status: 'Running'
     })

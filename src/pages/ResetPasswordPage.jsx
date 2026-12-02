@@ -35,10 +35,50 @@ export default function ResetPasswordPage() {
   const [verifying, setVerifying] = useState(() => !isRecovery)
   const [errorMessage, setErrorMessage] = useState('')
   const [recoveryReady, setRecoveryReady] = useState(false)
+  const mountedRef = useRef(false)
   const handledUrlRef = useRef(false)
+  const hasRecoveredRef = useRef(false)
+  const recoveryOutcomeRef = useRef(null)
 
   const effectiveRecoveryReady = recoveryReady || isRecovery
   const effectiveVerifying = verifying && !isRecovery
+
+  useEffect(() => {
+    mountedRef.current = true
+
+    if (recoveryOutcomeRef.current) {
+      const outcome = recoveryOutcomeRef.current
+      if (outcome.ready) {
+        setRecoveryReady(true)
+        setErrorMessage('')
+      } else {
+        setRecoveryReady(false)
+        setErrorMessage(outcome.errorMessage)
+      }
+      setVerifying(false)
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (!mountedRef.current) return
+      if (event === 'PASSWORD_RECOVERY') {
+        hasRecoveredRef.current = true
+        recoveryOutcomeRef.current = { ready: true, errorMessage: '' }
+        setRecoveryReady(true)
+        setErrorMessage('')
+        setVerifying(false)
+      } else if (event === 'SIGNED_OUT') {
+        hasRecoveredRef.current = false
+        setRecoveryReady(false)
+      }
+    })
+
+    return () => {
+      mountedRef.current = false
+      subscription.unsubscribe()
+    }
+  }, [])
 
   useEffect(() => {
     if (handledUrlRef.current) return undefined
@@ -60,28 +100,23 @@ export default function ResetPasswordPage() {
       Boolean(code) || (Boolean(tokenHash) && type === 'recovery') || hasHashToken
     const hasUrlErrorOnly = Boolean(rawUrlError) && !hasRecoveryCredential
 
-    let mounted = true
-    let hasRecovered = false
-
     const markRecoveryReady = () => {
-      hasRecovered = true
-      if (!mounted) return
+      hasRecoveredRef.current = true
+      recoveryOutcomeRef.current = { ready: true, errorMessage: '' }
+      if (!mountedRef.current) return
       setRecoveryReady(true)
       setErrorMessage('')
       setVerifying(false)
     }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (!mounted) return
-      if (event === 'PASSWORD_RECOVERY') {
-        markRecoveryReady()
-      } else if (event === 'SIGNED_OUT') {
-        hasRecovered = false
-        setRecoveryReady(false)
-      }
-    })
+    const markRecoveryFailed = (message = EXPIRED_LINK_MESSAGE) => {
+      if (hasRecoveredRef.current) return
+      recoveryOutcomeRef.current = { ready: false, errorMessage: message }
+      if (!mountedRef.current) return
+      setRecoveryReady(false)
+      setErrorMessage(message)
+      setVerifying(false)
+    }
 
     const cleanUrlWithoutParams = (...keysToRemove) => {
       const cleanSearch = new URLSearchParams(window.location.search)
@@ -98,8 +133,7 @@ export default function ResetPasswordPage() {
     const resolveRecoverySession = async () => {
       try {
         if (hasUrlErrorOnly) {
-          setRecoveryReady(false)
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
+          markRecoveryFailed(EXPIRED_LINK_MESSAGE)
           return
         }
 
@@ -118,13 +152,12 @@ export default function ResetPasswordPage() {
 
           const { data: exchangeData, error: exchangeError } =
             await exchangeCodeForSession(code)
-          if (!mounted) return
           if (!exchangeError && exchangeData?.session) {
             cleanUrlWithoutParams('code')
             markRecoveryReady()
             return
           }
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
+          markRecoveryFailed(EXPIRED_LINK_MESSAGE)
           return
         }
 
@@ -133,19 +166,17 @@ export default function ResetPasswordPage() {
             tokenHash,
             type: 'recovery',
           })
-          if (!mounted) return
           if (!otpError && otpData?.session) {
             cleanUrlWithoutParams('token_hash', 'type')
             markRecoveryReady()
             return
           }
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
+          markRecoveryFailed(EXPIRED_LINK_MESSAGE)
           return
         }
 
         if (hasHashToken) {
           const { data: sessionData } = await supabase.auth.getSession()
-          if (!mounted) return
           if (sessionData?.session) {
             cleanUrlWithoutParams()
             markRecoveryReady()
@@ -153,26 +184,14 @@ export default function ResetPasswordPage() {
           }
         }
 
-        if (!hasRecovered) {
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
-        }
+        markRecoveryFailed(EXPIRED_LINK_MESSAGE)
       } catch {
-        if (mounted && !hasRecovered) {
-          setErrorMessage(EXPIRED_LINK_MESSAGE)
-        }
-      } finally {
-        if (mounted) {
-          setVerifying(false)
-        }
+        markRecoveryFailed(EXPIRED_LINK_MESSAGE)
       }
     }
 
     void resolveRecoverySession()
-
-    return () => {
-      mounted = false
-      subscription.unsubscribe()
-    }
+    return undefined
   }, [isRecovery])
 
   const handleSubmit = async (event) => {

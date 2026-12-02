@@ -508,7 +508,7 @@ describe('Tier 5 — Behavioral DOM Tests (React 19 createRoot + jsdom)', () => 
       )
     }
 
-    it('toggleTheme updates html.dark + localStorage; storage event syncs cross-tab; matchMedia reacts when unset', async () => {
+    it('toggleTheme updates html.dark + localStorage; storage event syncs cross-tab; defaults to light when unset', async () => {
       const mm = installMatchMediaStub(false)
 
       mountJsx(React.createElement(ThemeProvider, null, React.createElement(ThemeProbe)))
@@ -517,12 +517,20 @@ describe('Tier 5 — Behavioral DOM Tests (React 19 createRoot + jsdom)', () => 
       expect(container.querySelector('[data-testid="theme-value"]').textContent).toBe('light:false')
       expect(document.documentElement.classList.contains('dark')).toBe(false)
 
-      // matchMedia change updates theme while stored theme is null
+      // OS dark preference does not override default Light Mode for new users
       await act(async () => {
         mm.setMatches(true)
       })
+      expect(container.querySelector('[data-testid="theme-value"]').textContent).toBe('light:false')
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+
+      // toggleTheme switches to dark & persists to localStorage
+      await act(async () => {
+        container.querySelector('button').click()
+      })
       expect(container.querySelector('[data-testid="theme-value"]').textContent).toBe('dark:true')
       expect(document.documentElement.classList.contains('dark')).toBe(true)
+      expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
 
       // toggleTheme switches back to light & persists to localStorage
       await act(async () => {

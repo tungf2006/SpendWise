@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabaseClient'
+import { getApiBaseUrl } from '@/lib/apiConfig'
 import { getBudgetProgress } from './budgetService'
 
 /**
@@ -143,8 +144,7 @@ async function getUpcomingRecurring(userId, todayDate, endOfMonthDate) {
 
 /** Gửi dữ liệu ngân sách lên REST API để tính Safe-to-spend. */
 async function requestSafeToSpend({ remainingBudget, upcomingRecurring, daysLeft }) {
-  const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000')
-    .replace(/\/+$/, '')
+  const baseUrl = getApiBaseUrl()
 
   const { data: sessionData } = await supabase.auth.getSession()
   const accessToken = sessionData?.session?.access_token

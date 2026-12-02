@@ -572,7 +572,8 @@ describe('Tier 1 — Feature 5: BUDGET (UC14–UC15)', () => {
 describe('Tier 1 — Feature 6: DASH (UC16)', () => {
   it('DASH UI: DashboardPage renders Safe-to-spend hero card and Vietnamese greeting', () => {
     const html = renderWithRouter(React.createElement(DashboardPage), { route: '/' })
-    expect(html).toContain('Safe-to-spend Hôm nay')
+    expect(html).toContain('Hôm nay được tiêu')
+    expect(html).toContain('Safe-to-spend')
     expect(html).toContain('Tổng tài sản')
   })
 

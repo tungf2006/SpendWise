@@ -1,22 +1,66 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  Compass,
+  Download,
 } from 'lucide-react'
 import { useAuth } from '@/context/useAuth'
 import { getUserInitials } from '@/components/common/userInitials'
 import { NAV_GROUPS } from './navItems'
 
+const SIDEBAR_EXTRAS_KEY = 'spendwise_sidebar_extras_open'
+
 export const Sidebar = ({
   collapsed = false,
   onToggleCollapse = () => {},
   dbStatus = { checking: false, connected: true },
-  onOpenAiChat = () => {},
+  onOpenOnboarding = () => {},
+  showInstallApp = false,
+  onOpenInstallApp = () => {},
 }) => {
   const { user, profile } = useAuth()
   const location = useLocation()
+
+  const isPathInGroup = (group) =>
+    group.items.some((item) =>
+      item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path)
+    )
+
+  const [extrasOpen, setExtrasOpen] = useState(() => {
+    const planningGroup = NAV_GROUPS.find((g) => g.collapsible)
+    if (planningGroup && isPathInGroup(planningGroup)) return true
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_EXTRAS_KEY)
+      if (saved === 'true') return true
+      if (saved === 'false') return false
+    } catch {
+      // ignore storage errors
+    }
+    return false
+  })
+
+  useEffect(() => {
+    const planningGroup = NAV_GROUPS.find((g) => g.collapsible)
+    if (planningGroup && isPathInGroup(planningGroup)) {
+      setExtrasOpen(true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
+
+  const handleToggleExtras = () => {
+    setExtrasOpen((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(SIDEBAR_EXTRAS_KEY, String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
 
   const rawName = profile?.full_name || user?.user_metadata?.full_name || ''
   const displayName = rawName.trim() || user?.email?.split('@')[0] || 'Người dùng'
@@ -104,74 +148,119 @@ export const Sidebar = ({
 
       {/* Navigation Groups */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 scrollbar-none">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.id}>
-            {!collapsed && (
-              <div className="px-3 mb-2 text-[11px] font-semibold text-[#64746E] dark:text-[#7D918A]">
-                {group.label}
-              </div>
-            )}
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = item.icon
-                const isActive = isActivePath(item.path)
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    aria-current={isActive ? 'page' : undefined}
-                    title={collapsed ? item.label : undefined}
-                    className={`group relative flex items-center rounded-xl transition-all duration-150 ${
-                      collapsed ? 'justify-center h-11 px-0' : 'gap-3 px-3 py-2.5'
-                    } ${
-                      isActive
-                        ? 'bg-[#07221B] dark:bg-brand-600 text-white shadow-soft-sm font-semibold'
-                        : 'text-[#3F4E49] dark:text-[#B6C5BF] hover:bg-[#ECEEE8]/80 dark:hover:bg-[#16202A] hover:text-[#0F1A17] dark:hover:text-white font-medium'
-                    }`}
+        {NAV_GROUPS.map((group) => {
+          const isGroupExpanded = collapsed || !group.collapsible || extrasOpen
+          return (
+            <div key={group.id}>
+              {!collapsed && (
+                group.collapsible ? (
+                  <button
+                    type="button"
+                    onClick={handleToggleExtras}
+                    aria-expanded={isGroupExpanded}
+                    className="w-full px-3 mb-2 flex items-center justify-between text-[11px] font-semibold text-[#64746E] dark:text-[#7D918A] hover:text-[#0F1A17] dark:hover:text-white transition-colors cursor-pointer"
                   >
-                    {isActive && !collapsed && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-brand-400 dark:bg-white/90"
-                      />
-                    )}
-                    <Icon
-                      className={`w-[18px] h-[18px] shrink-0 transition-colors ${
-                        isActive
-                          ? 'text-brand-300 dark:text-white'
-                          : 'text-[#64746E] dark:text-[#82968F] group-hover:text-[#0B6E57] dark:group-hover:text-brand-400'
+                    <span>
+                      {group.label} ({group.items.length})
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        isGroupExpanded ? 'rotate-180' : ''
                       }`}
                     />
-                    {!collapsed && (
-                      <span className="text-[13.5px] leading-none truncate">{item.label}</span>
-                    )}
-                  </Link>
+                  </button>
+                ) : (
+                  <div className="px-3 mb-2 text-[11px] font-semibold text-[#64746E] dark:text-[#7D918A]">
+                    {group.label}
+                  </div>
                 )
-              })}
+              )}
+
+              <div className={isGroupExpanded ? 'space-y-1' : 'hidden'}>
+                {group.items.map((item) => {
+                    const Icon = item.icon
+                    const isActive = isActivePath(item.path)
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        aria-current={isActive ? 'page' : undefined}
+                        title={collapsed ? item.label : undefined}
+                        className={`group relative flex items-center rounded-xl transition-all duration-150 ${
+                          collapsed ? 'justify-center h-11 px-0' : 'gap-3 px-3 py-2.5'
+                        } ${
+                          isActive
+                            ? 'bg-[#07221B] dark:bg-brand-600 text-white shadow-soft-sm font-semibold'
+                            : 'text-[#3F4E49] dark:text-[#B6C5BF] hover:bg-[#ECEEE8]/80 dark:hover:bg-[#16202A] hover:text-[#0F1A17] dark:hover:text-white font-medium'
+                        }`}
+                      >
+                        {isActive && !collapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-brand-400 dark:bg-white/90"
+                          />
+                        )}
+                        <Icon
+                          className={`w-[18px] h-[18px] shrink-0 transition-colors ${
+                            isActive
+                              ? 'text-brand-300 dark:text-white'
+                              : 'text-[#64746E] dark:text-[#82968F] group-hover:text-[#0B6E57] dark:group-hover:text-brand-400'
+                          }`}
+                        />
+                        {!collapsed && (
+                          <span className="text-[13.5px] leading-none truncate">{item.label}</span>
+                        )}
+                      </Link>
+                    )
+                  })}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </nav>
 
-      {/* AI Quick Access + Profile Footer */}
+      {/* Setup Guide Trigger + Install App + Profile Footer */}
       <div className="p-3 border-t border-[#0F1A17]/[0.07] dark:border-white/[0.07] space-y-2">
+        {showInstallApp && (
+          <button
+            type="button"
+            onClick={onOpenInstallApp}
+            title={collapsed ? 'Cài đặt ứng dụng' : undefined}
+            className={`w-full flex items-center rounded-xl border border-[#0F1A17]/[0.09] dark:border-white/[0.1] bg-[#F4F5F0] dark:bg-[#16202A] hover:bg-[#E7ECE8] dark:hover:bg-[#1D2B38] text-[#0F1A17] dark:text-[#F1F5F3] transition-colors cursor-pointer ${
+              collapsed ? 'justify-center h-10 px-0' : 'justify-between px-3 py-2.5'
+            }`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Download className="w-4 h-4 text-brand-700 dark:text-brand-400 shrink-0" />
+              {!collapsed && (
+                <span className="text-xs font-semibold truncate">Cài đặt ứng dụng</span>
+              )}
+            </span>
+            {!collapsed && (
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/90 dark:bg-[#0D131A] text-brand-700 dark:text-brand-300 border border-[#0F1A17]/[0.06] dark:border-white/[0.06]">
+                App
+              </span>
+            )}
+          </button>
+        )}
+
         <button
           type="button"
-          onClick={onOpenAiChat}
-          title={collapsed ? 'Trợ lý AI Gemini' : undefined}
-          className={`w-full flex items-center rounded-xl border border-brand-600/20 dark:border-brand-500/30 bg-brand-50/80 dark:bg-brand-950/50 hover:bg-brand-100/80 dark:hover:bg-brand-900/50 text-brand-800 dark:text-brand-200 transition-colors cursor-pointer ${
+          onClick={onOpenOnboarding}
+          title={collapsed ? 'Hướng dẫn thiết lập' : undefined}
+          className={`w-full flex items-center rounded-xl border border-brand-600/20 dark:border-brand-500/30 bg-brand-50/70 dark:bg-brand-950/40 hover:bg-brand-100/80 dark:hover:bg-brand-900/50 text-brand-800 dark:text-brand-200 transition-colors cursor-pointer ${
             collapsed ? 'justify-center h-10 px-0' : 'justify-between px-3 py-2.5'
           }`}
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="w-4 h-4 text-brass-600 dark:text-brass-400 shrink-0" />
+            <Compass className="w-4 h-4 text-brand-700 dark:text-brand-400 shrink-0" />
             {!collapsed && (
-              <span className="text-xs font-semibold truncate">Hỏi Trợ lý Gemini</span>
+              <span className="text-xs font-semibold truncate">Hướng dẫn thiết lập</span>
             )}
           </span>
           {!collapsed && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-brand-900/80 text-brand-700 dark:text-brand-300">
-              AI
+              3 bước
             </span>
           )}
         </button>

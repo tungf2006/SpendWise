@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   BarChart3,
+  Download,
   LayoutDashboard,
   Menu,
   PieChart,
@@ -25,7 +26,11 @@ const MORE_ROUTES = [
   { path: '/profile', label: 'Hồ sơ cá nhân', icon: User },
 ]
 
-export const BottomNav = ({ onOpenQuickEntry = () => {} }) => {
+export const BottomNav = ({
+  onOpenQuickEntry = () => {},
+  showInstallApp = false,
+  onOpenInstallApp = () => {},
+}) => {
   const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -97,11 +102,25 @@ export const BottomNav = ({ onOpenQuickEntry = () => {} }) => {
                 )
               })}
             </div>
+
+            {showInstallApp && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false)
+                  onOpenInstallApp()
+                }}
+                className="mt-3 w-full h-11 px-4 rounded-2xl bg-[#07221B] hover:bg-[#0B3328] dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-soft-sm transition-colors cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-brand-300 dark:text-white shrink-0" />
+                <span>Cài đặt SpendWise như App thật</span>
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      <nav aria-label="Điều hướng di động" className="lg:hidden fixed bottom-3 left-3 right-3 z-40">
+      <nav aria-label="Điều hướng di động" className="lg:hidden fixed bottom-dock-safe left-3 right-3 z-40">
         <div className="bg-[#07221B]/95 dark:bg-[#10171E]/95 text-white backdrop-blur-2xl border border-white/12 rounded-2xl px-2 py-1.5 shadow-2xl flex items-center justify-around">
           {tabs.map((tab) => {
             const Icon = tab.icon
