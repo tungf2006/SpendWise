@@ -2,13 +2,20 @@ import dotenv from 'dotenv'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
+const __filename =
+  typeof import.meta?.url === 'string' && import.meta.url
+    ? fileURLToPath(import.meta.url)
+    : ''
+const __dirname = __filename ? path.dirname(__filename) : process.cwd()
 
 let envLoaded = false
 
 export function loadServerEnv() {
   if (envLoaded || process.env.NODE_ENV === 'test' || process.env.VITEST) return
+  if (process.env.NETLIFY || process.env.VERCEL) {
+    envLoaded = true
+    return
+  }
   dotenv.config({ path: path.resolve(__dirname, '..', '.env') })
   dotenv.config({ path: path.resolve(process.cwd(), '.env') })
   envLoaded = true
